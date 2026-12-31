@@ -167,25 +167,70 @@ function createPage(){if(!user)return `<section class="page"><h2 class="heading"
 <label>Caption / title</label><textarea id="videoCaption" class="field" placeholder="Tell your story..."></textarea><label>Sound name (optional)</label><input id="videoSound" class="field" placeholder="Original sound"><button class="goldbtn" id="uploadVideoButton" onclick="uploadVideo()">Upload video</button><div id="uploadStatus" class="status"></div><div class="notice">Uploads use your Cloudinary unsigned preset. Never add your Cloudinary API Secret to this page.</div></div></section>`;}
 
 window.previewTrimVideo=()=>{
- const file=$("videoFile").files[0];
- if(!file)return;
- selectedUploadFile=file;
- if(trimObjectUrl)URL.revokeObjectURL(trimObjectUrl);
- trimObjectUrl=URL.createObjectURL(file);
- const preview=$("trimPreview");
- preview.src=trimObjectUrl;
- $("trimBox").classList.remove("hidden");
- status("trimStatus","Checking video length...");
- preview.onloadedmetadata=()=>{
-   const duration=preview.duration;
-   if(!Number.isFinite(duration)||duration<=0){
-     status("trimStatus","Could not read this video's length. Please choose another video.");
-     return;
-   }
-   status("trimStatus",duration>15
-     ?"Video is longer than 15 seconds. BROTOK will automatically keep the first 15 seconds."
-     :"Video is 15 seconds or shorter. It will be uploaded without trimming.");
- };
+  const file=$("videoFile").files[0];
+  if(!file)return;
+
+  selectedUploadFile=file;
+  window.brotokTrim=null;
+
+  if(trimObjectUrl)URL.revokeObjectURL(trimObjectUrl);
+  trimObjectUrl=URL.createObjectURL(file);
+
+  const preview=$("trimPreview");
+  preview.src=trimObjectUrl;
+
+  $("trimBox").classList.add("hidden");
+  status("trimStatus","Checking video length...");
+
+  preview.onloadedmetadata=()=>{
+    const duration=preview.duration;
+
+    if(!Number.isFinite(duration)||duration<=0){
+      status("trimStatus","Could not read video length. Choose another video.");
+      return;
+    }
+
+    if(duration<=30){
+      $("trimBox").classList.add("hidden");
+      window.brotokTrim={applied:true,start:0,duration};
+      status("trimStatus","Your video is 30 seconds or shorter. No trimming needed.");
+      return;
+    }
+
+    $("trimBox").classList.remove("hidden");
+    $("trimStart").value=0;
+    $("trimEnd").value=30;
+    status("trimStatus","Your video is longer than 30 seconds. Select your section and apply the trim.");
+  };
+};
+
+window.applyVideoTrim=()=>{
+  const preview=$("trimPreview");
+  const start=Number($("trimStart").value);
+  const end=Number($("trimEnd").value);
+
+  if(!Number.isFinite(preview.duration)||preview.duration<=0){
+    status("trimStatus","Please wait for the video to load.");
+    return;
+  }
+
+  if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||end>preview.duration){
+    status("trimStatus","Enter valid start and end times.");
+    return;
+  }
+
+  if(end-start>30){
+    status("trimStatus","Your selected section must be 30 seconds or less.");
+    return;
+  }
+
+  window.brotokTrim={
+    applied:true,
+    start,
+    duration:end-start
+  };
+
+  status("trimStatus","Trim applied successfully!");
 };
 
 window.uploadVideo=async()=>{
