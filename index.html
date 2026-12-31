@@ -100,7 +100,19 @@ window.emailAuth=async()=>{
  enterApp();
  }catch(e){status("authStatus",e.message);}
 };
-window.googleLogin=()=>{try{requireAuthBackend();const base=location.origin+location.pathname;account.createOAuth2Session("google",base+"?oauth=success",base+"?oauth=failed");}catch(e){status("authStatus",e.message);}};
+window.googleLogin=()=>{
+  try{
+    requireAuthBackend();
+    const base="https://www.brotok.co.za/";
+    account.createOAuth2Session(
+      "google",
+      base+"?oauth=success",
+      base+"?oauth=failed"
+    );
+  }catch(e){
+    status("authStatus",e.message);
+  }
+};
 window.guestMode=()=>{guest=true;user=null;enterApp();};
 function enterApp(){$("authView").classList.add("hidden");$("mainView").classList.remove("hidden");$("bottomNav").classList.remove("hidden");loadFeed().then(render);}
 
