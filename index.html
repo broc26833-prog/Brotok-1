@@ -149,10 +149,20 @@ window.setFeedTab=(tab,el)=>{feedTab=tab;document.querySelectorAll(".tabs button
 window.showPage=(p)=>{currentPage=p;render();};
 function createPage(){if(!user)return `<section class="page"><h2 class="heading">Create a video</h2><div class="empty"><h3>Sign in to upload</h3><p>Guest viewers can watch videos, but uploading is available only after you create an account or log in.</p><button class="goldbtn" onclick="logout()">Log in or create account</button></div></section>`;return `<section class="page"><h2 class="heading">Create a video</h2><div class="panel"><label>Choose video (MP4, WebM or MOV)</label><input id="videoFile" class="field" type="file" accept="video/mp4,video/webm,video/quicktime" onchange="previewTrimVideo()">
 <div id="trimBox" class="panel hidden" style="margin:10px 0;padding:12px">
-<strong style="color:var(--gold2)">✂ Automatic 15-second trim</strong>
+<strong style="color:var(--gold2)">✂ Trim your video to 30 seconds</strong>
+
 <video id="trimPreview" controls playsinline style="width:100%;max-height:250px;background:#000;border-radius:10px;margin:10px 0"></video>
-<p id="trimStatus" class="status">Your video will be checked automatically.</p>
-<p class="muted">BROTOK automatically keeps the first 15 seconds of every longer video. You do not need to select or apply a trim.</p>
+
+<p id="trimStatus" class="status">Checking video length...</p>
+
+<label>Start time (seconds)</label>
+<input id="trimStart" class="field" type="number" min="0" step="0.1" value="0">
+
+<label>End time (seconds)</label>
+<input id="trimEnd" class="field" type="number" min="0" step="0.1" value="30">
+
+<button class="goldbtn" type="button" onclick="applyVideoTrim()">Apply trim</button>
+<p class="muted">Choose a section that is no longer than 30 seconds. Apply the trim before uploading.</p>
 </div>
 <label>Caption / title</label><textarea id="videoCaption" class="field" placeholder="Tell your story..."></textarea><label>Sound name (optional)</label><input id="videoSound" class="field" placeholder="Original sound"><button class="goldbtn" id="uploadVideoButton" onclick="uploadVideo()">Upload video</button><div id="uploadStatus" class="status"></div><div class="notice">Uploads use your Cloudinary unsigned preset. Never add your Cloudinary API Secret to this page.</div></div></section>`;}
 
