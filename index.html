@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080808">
+<title>BROTOK — Create Your World</title>
+<style>
+:root{--bg:#080808;--panel:#141414;--panel2:#1c1c1c;--gold:#d8ad55;--gold2:#f1d18a;--white:#f7f5ef;--muted:#aaa;--line:#30291d;--danger:#e66b6b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}.hidden{display:none!important}.app{max-width:520px;margin:auto;min-height:100dvh;background:#090909;padding-bottom:78px}.top{height:58px;position:sticky;top:0;z-index:5;background:#090909ed;backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #211c14}.brand{font-family:Georgia,serif;font-size:23px;letter-spacing:1px;color:var(--gold);font-weight:bold}.top-actions{display:flex;gap:8px}.iconbtn{background:transparent;color:var(--white);border:1px solid #3a3020;border-radius:12px;padding:8px 10px}.tabs{display:flex;justify-content:center;gap:24px;padding:12px;border-bottom:1px solid #211c14;position:sticky;top:58px;background:#090909;z-index:4}.tabs button{border:0;background:none;color:#aaa;padding:5px 2px}.tabs button.active{color:var(--gold);font-weight:700;border-bottom:2px solid var(--gold)}.feed{height:calc(100dvh - 185px);min-height:440px;overflow-y:auto;scroll-snap-type:y mandatory}.video-card{height:100%;min-height:440px;position:relative;scroll-snap-align:start;background:#101010;display:flex;align-items:center;justify-content:center;overflow:hidden}.video-card video{width:100%;height:100%;object-fit:contain;background:#050505}.video-overlay{position:absolute;inset:auto 0 0;padding:70px 16px 20px;background:linear-gradient(transparent,#000c 65%,#000e);pointer-events:none}.video-info{max-width:78%;pointer-events:auto}.creator{font-weight:750;color:white}.caption{margin-top:6px;color:#eee;white-space:pre-wrap}.soundline{margin-top:8px;color:var(--gold2);font-size:13px}.actions{position:absolute;right:12px;bottom:105px;display:flex;flex-direction:column;gap:15px;align-items:center}.action{border:0;background:#111b;color:white;border-radius:50%;width:45px;height:45px;font-size:19px;backdrop-filter:blur(8px)}.action small{display:block;font-size:10px;margin-top:2px}.sound-action{border:1px solid var(--gold);color:var(--gold)}.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(520px,100%);z-index:8;background:#0b0b0bf2;border-top:1px solid #30291d;display:flex;justify-content:space-around;padding:8px 3px calc(8px + env(safe-area-inset-bottom))}.nav{border:0;background:none;color:#999;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;min-width:48px}.nav b{font-size:19px;font-weight:500}.nav.active{color:var(--gold)}.page{padding:18px 16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;margin:12px 0}.heading{font: bold 23px Georgia,serif;color:var(--gold);margin:5px 0 14px}.muted{color:var(--muted);font-size:13px}.field{width:100%;background:#090909;border:1px solid #453923;color:white;border-radius:11px;padding:12px;margin:6px 0 12px;outline:none}.field:focus{border-color:var(--gold)}textarea.field{min-height:100px;resize:vertical}.goldbtn{width:100%;border:0;border-radius:12px;padding:12px 15px;background:linear-gradient(110deg,#b88935,#f0d18a);color:#17120a;font-weight:800;margin:5px 0}.outlinebtn{border:1px solid var(--gold);color:var(--gold);background:transparent;border-radius:11px;padding:10px 13px}.row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.listitem{padding:12px 0;border-bottom:1px solid #2a241a}.listitem:last-child{border:0}.pill{font-size:11px;color:var(--gold2);border:1px solid #5a4623;border-radius:30px;padding:3px 8px}.soundtile{background:linear-gradient(135deg,#211a10,#121212);border:1px solid #44351d;padding:15px;border-radius:14px;margin:10px 0}.soundtile strong{color:var(--gold2)}.avatar{width:48px;height:48px;border-radius:50%;object-fit:cover;background:#29231a;border:1px solid #6b5229}.authwrap{padding:35px 20px}.authlogo{text-align:center;font: bold 38px Georgia,serif;color:var(--gold);margin:22px}.authsub{text-align:center;color:#bbb;margin-bottom:25px}.smalllink{color:var(--gold2);background:none;border:0;text-decoration:underline}.notice{border:1px solid #6a522b;background:#1b160d;padding:11px;border-radius:10px;color:#e8d4a9;font-size:12px;margin:12px 0}.danger{color:#ff9999}.empty{text-align:center;padding:50px 20px;color:#aaa}.modal{position:fixed;inset:0;background:#000b;z-index:20;display:flex;align-items:end;justify-content:center}.modalbox{width:min(520px,100%);max-height:85dvh;overflow:auto;background:#151515;border:1px solid #49391e;border-radius:20px 20px 0 0;padding:20px}.modalhead{display:flex;justify-content:space-between;align-items:center}.close{background:none;color:white;border:0;font-size:24px}.status{font-size:12px;color:var(--gold2);margin:7px 0;min-height:18px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}.stat{background:#0d0d0d;padding:12px;border-radius:12px;text-align:center}.stat strong{display:block;color:var(--gold);font-size:20px}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top"><div class="brand">♛ BROTOK</div><div class="top-actions"><button class="iconbtn" onclick="showPage('search')">⌕</button><button class="iconbtn" onclick="showPage('notifications')">♧</button><button class="iconbtn" onclick="showPage('messages')">✉</button></div></header>
+<div id="authView" class="authwrap">
+  <div class="authlogo">♛ BROTOK</div><div class="authsub">Create your world. Share your story.</div>
+  <div class="panel">
+    <h2 id="authTitle" class="heading">Welcome to BROTOK</h2>
+    <div id="signupFields" class="hidden"><label>Username</label><input id="username" class="field" placeholder="Choose a username"></div>
+    <label>Email</label><input id="email" class="field" type="email" placeholder="you@example.com" autocomplete="email">
+    <label>Password</label><input id="password" class="field" type="password" placeholder="At least 8 characters" autocomplete="current-password">
+    <button class="goldbtn" id="authSubmit" onclick="emailAuth()">Log in</button>
+    <button class="outlinebtn" style="width:100%;margin-top:7px" onclick="googleLogin()">Continue with Google</button>
+    <div class="status" id="authStatus"></div>
+    <p class="muted" style="text-align:center"><span id="authSwitchText">New to BROTOK?</span> <button class="smalllink" onclick="toggleAuth()" id="authSwitch">Create account</button></p>
+    <button class="smalllink" style="display:block;margin:10px auto" onclick="guestMode()">Watch as Guest</button>
+  </div>
+  <div class="notice">BROTOK is connected to its Appwrite project. Google sign-in also requires the correct website platform and OAuth callback settings. Profiles, feed, likes, comments and reports require their Appwrite collections to exist with matching collection IDs and attributes.</div>
+</div>
+<div id="mainView" class="hidden">
+  <div class="tabs" id="feedTabs"><button class="active" onclick="setFeedTab('foryou',this)">For You</button><button onclick="setFeedTab('following',this)">Following</button><button onclick="setFeedTab('trending',this)">Trending</button></div>
+  <main id="content"></main>
+</div>
+<nav class="bottom hidden" id="bottomNav">
+<button class="nav active" data-page="home" onclick="showPage('home')"><b>⌂</b>Home</button>
+<button class="nav" data-page="explore" onclick="showPage('explore')"><b>⌕</b>Explore</button>
+<button class="nav" data-page="create" onclick="showPage('create')"><b>＋</b>Create</button>
+<button class="nav" data-page="saved" onclick="showPage('saved')"><b>♡</b>Saved</button>
+<button class="nav" data-page="profile" onclick="showPage('profile')"><b>♙</b>Profile</button>
+<button class="nav" data-page="reports" onclick="showPage('reports')"><b>⚑</b>Reports</button>
+</nav>
+</div>
+<div id="modal" class="modal hidden" onclick="if(event.target===this)closeModal()"><div class="modalbox"><div class="modalhead"><h3 id="modalTitle" class="heading">Details</h3><button class="close" onclick="closeModal()">×</button></div><div id="modalBody"></div></div></div>
+<script type="module">
+import { Client, Account, Databases, ID, Query } from "https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm";
+
+/* ===================== CONFIGURATION =====================
+   BROTOK Appwrite project settings.
+   Never put an Appwrite API key or Cloudinary API Secret in this file.
+*/
+const CONFIG = {
+  appwriteEndpoint: "https://fra.cloud.appwrite.io/v1",
+  appwriteProjectId: "6b34c407000335bedba0",
+  databaseId: "6b34f25f002abe77b066",
+  collections: {
+    profiles: "profiles",
+    videos: "videos",
+    likes: "likes",
+    comments: "comments",
+    follows: "follows",
+    reports: "reports",
+    sounds: "sounds"
+  },
+  cloudinaryCloudName: "wjfxxxkj",
+  cloudinaryUnsignedPreset: "brocode_upload"
+};
+
+const client = new Client().setEndpoint(CONFIG.appwriteEndpoint).setProject(CONFIG.appwriteProjectId);
+const account = new Account(client);
+const db = new Databases(client);
+const authConfigured = !CONFIG.appwriteProjectId.startsWith("PASTE_");
+const databaseConfigured = authConfigured && !CONFIG.databaseId.startsWith("PASTE_");
+let user = null, guest = false, authMode = "login", currentPage = "home", feedTab = "foryou", muted = false;
+let videos = [], saved = JSON.parse(localStorage.getItem("brotok_saved") || "[]");
+let selectedUploadFile = null, trimmedUploadBlob = null, trimObjectUrl = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const status = (id,msg) => { if($(id)) $(id).textContent=msg; };
+function requireAuthBackend(){ if(!authConfigured) throw new Error("Appwrite Project ID is missing. Add your real Project ID in CONFIG first."); }
+function requireDatabase(){ if(!databaseConfigured) throw new Error("Appwrite database is not connected yet. Add your real Database ID and create the required collections."); }
+function collection(name){return CONFIG.collections[name];}
+function perms(){return user ? [/* collection permissions should be configured in Appwrite Console */] : [];}
+
+async function init(){
+  if(authConfigured){
+    try { const s=await account.get(); user=s; $("authView").classList.add("hidden"); $("mainView").classList.remove("hidden"); $("bottomNav").classList.remove("hidden"); await loadFeed(); render(); }
+    catch(e){ /* signed out */ }
+  }
+  if(!authConfigured) status("authStatus","Appwrite Project ID is not connected yet. Email and Google sign-in cannot work until it is added.");
+  if(new URLSearchParams(location.search).has("oauth")){
+    try {const s=await account.get();user=s;history.replaceState({}, "", location.pathname);enterApp();}catch(e){status("authStatus","Google sign-in could not be completed: "+e.message);}
+  }
+}
+window.toggleAuth=()=>{authMode=authMode==="login"?"signup":"login";$("signupFields").classList.toggle("hidden",authMode!=="signup");$("authTitle").textContent=authMode==="login"?"Welcome back":"Create your account";$("authSubmit").textContent=authMode==="login"?"Log in":"Create account";$("authSwitchText").textContent=authMode==="login"?"New to BROTOK?":"Already have an account?";$("authSwitch").textContent=authMode==="login"?"Create account":"Log in";};
+window.emailAuth=async()=>{
+ try{requireAuthBackend();const email=$("email").value.trim(),password=$("password").value;if(!email||password.length<8)throw new Error("Enter a valid email and password of at least 8 characters.");
+ if(authMode==="signup"){const name=$("username").value.trim();if(name.length<3)throw new Error("Choose a username with at least 3 characters.");await account.create(ID.unique(),email,password,name);await account.createEmailPasswordSession(email,password);user=await account.get();if(databaseConfigured){try{await saveProfile(name);}catch(profileError){console.warn("Profile document was not created:",profileError);}}}
+ else{await account.createEmailPasswordSession(email,password);user=await account.get();}
+ enterApp();
+ }catch(e){status("authStatus",e.message);}
+};
+window.googleLogin=()=>{try{requireAuthBackend();const base=location.origin+location.pathname;account.createOAuth2Session("google",base+"?oauth=success",base+"?oauth=failed");}catch(e){status("authStatus",e.message);}};
+window.guestMode=()=>{guest=true;user=null;enterApp();};
+function enterApp(){$("authView").classList.add("hidden");$("mainView").classList.remove("hidden");$("bottomNav").classList.remove("hidden");loadFeed().then(render);}
+
+async function saveProfile(username){
+  requireDatabase();
+  try{await db.createDocument(CONFIG.databaseId,collection("profiles"),user.$id,{userId:user.$id,username,bio:"",avatarUrl:"",createdAt:new Date().toISOString()});}
+  catch(e){if(!String(e.message).toLowerCase().includes("already exists"))throw e;}
+}
+async function loadFeed(){
+  if(!databaseConfigured){videos=JSON.parse(localStorage.getItem("brotok_demo_videos")||"[]");return;}
+  try{const r=await db.listDocuments(CONFIG.databaseId,collection("videos"),[Query.orderDesc("$createdAt"),Query.limit(60)]);videos=r.documents;}
+  catch(e){status("globalStatus","Could not load feed: "+e.message);}
+}
+function render(){
+  document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===currentPage));
+  $("feedTabs").classList.toggle("hidden",currentPage!=="home");
+  const c=$("content");
+  if(currentPage==="home"){c.innerHTML=`<div class="feed" id="feed">${videos.length?videos.map(videoCard).join(""):`<div class="empty"><div style="font-size:38px;color:var(--gold)">♛</div><h3>Welcome to BROTOK</h3><p>Your video feed is ready.</p><p class="muted">${databaseConfigured?"No videos yet. Be the first to upload.":"Preview mode: connect Appwrite to load shared videos."}</p><button class="goldbtn" onclick="showPage('create')">Create your first video</button></div>`}</div>`;document.querySelectorAll("video[data-src]").forEach(v=>{v.src=v.dataset.src;v.muted=muted;});setupAutoplay();}
+  else if(currentPage==="create") c.innerHTML=createPage();
+  else if(currentPage==="reports") c.innerHTML=reportsPage();
+  else if(currentPage==="profile") c.innerHTML=profilePage();
+  else if(currentPage==="saved") c.innerHTML=savedPage();
+  else if(currentPage==="explore"||currentPage==="search") c.innerHTML=explorePage();
+  else if(currentPage==="notifications"||currentPage==="messages") c.innerHTML=`<section class="page"><h2 class="heading">${currentPage==="messages"?"Messages":"Notifications"}</h2><div class="panel muted">This section is prepared for the next backend feature connection.</div></section>`;
+}
+function videoCard(v){
+ const id=v.$id||v.id||"", url=v.videoUrl||v.video_url||"", title=v.title||v.caption||"Untitled video", creator=v.username||v.creatorName||"BROTOK creator";
+ const locked = !user;
+ return `<article class="video-card"><video data-src="${esc(url)}" playsinline loop preload="metadata" ${muted?"muted":""}></video><div class="video-overlay"><div class="video-info"><div class="creator">@${esc(creator)}</div><div class="caption">${esc(title)}</div><div class="soundline">♫ ${esc(v.soundName||"Original sound")}</div></div></div><div class="actions"><button class="action" ${locked?"disabled title=\"Sign in to like\"":""} onclick="likeVideo('${esc(id)}')">♡<small>${Number(v.likesCount||0)}</small></button><button class="action" ${locked?"disabled title=\"Sign in to comment\"":""} onclick="openComments('${esc(id)}')">▢<small>Comment</small></button><button class="action" ${locked?"disabled title=\"Sign in to follow\"":""} onclick="followCreator('${esc(v.userId||"")}')">＋<small>Follow</small></button><button class="action sound-action" onclick="toggleSound()">♫<small>Sound</small></button><button class="action" ${locked?"disabled title=\"Sign in to report\"":""} onclick="reportVideo('${esc(id)}')">⚑<small>Report</small></button></div></article>`;
+}
+function setupAutoplay(){const feed=$("feed");if(!feed)return;const obs=new IntersectionObserver(entries=>entries.forEach(e=>{const v=e.target;if(e.isIntersecting){v.play().catch(()=>{});}else v.pause();}),{root:feed,threshold:.65});feed.querySelectorAll("video").forEach(v=>obs.observe(v));}
+window.toggleSound=()=>{muted=!muted;document.querySelectorAll("video").forEach(v=>v.muted=muted);};
+window.setFeedTab=(tab,el)=>{feedTab=tab;document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));el.classList.add("active");};
+window.showPage=(p)=>{currentPage=p;render();};
+function createPage(){if(!user)return `<section class="page"><h2 class="heading">Create a video</h2><div class="empty"><h3>Sign in to upload</h3><p>Guest viewers can watch videos, but uploading is available only after you create an account or log in.</p><button class="goldbtn" onclick="logout()">Log in or create account</button></div></section>`;return `<section class="page"><h2 class="heading">Create a video</h2><div class="panel"><label>Choose video (MP4, WebM or MOV)</label><input id="videoFile" class="field" type="file" accept="video/mp4,video/webm,video/quicktime" onchange="previewTrimVideo()">
+<div id="trimBox" class="panel hidden" style="margin:10px 0;padding:12px">
+<strong style="color:var(--gold2)">✂ Trim your video</strong>
+<video id="trimPreview" controls playsinline style="width:100%;max-height:250px;background:#000;border-radius:10px;margin:10px 0"></video>
+<div class="row"><div><label>Start (seconds)</label><input id="trimStart" class="field" type="number" min="0" step="0.1" value="0"></div><div><label>End (seconds)</label><input id="trimEnd" class="field" type="number" min="0.1" step="0.1" value="15"></div></div>
+<p class="muted">Choose the section to keep. Trimming runs on your device before upload. Longer videos may take time and memory.</p>
+<button class="outlinebtn" style="width:100%" onclick="trimSelectedVideo()">Apply trim</button><div id="trimStatus" class="status"></div>
+</div>
+<label>Caption / title</label><textarea id="videoCaption" class="field" placeholder="Tell your story..."></textarea><label>Sound name (optional)</label><input id="videoSound" class="field" placeholder="Original sound"><button class="goldbtn" onclick="uploadVideo()">Upload video</button><div id="uploadStatus" class="status"></div><div class="notice">Uploads use your Cloudinary unsigned preset. Never add your Cloudinary API Secret to this page.</div></div></section>`;}
+window.previewTrimVideo=()=>{
+ const file=$("videoFile").files[0];
+ if(!file)return;
+ selectedUploadFile=file;
+ trimmedUploadBlob=null;
+ if(trimObjectUrl)URL.revokeObjectURL(trimObjectUrl);
+ trimObjectUrl=URL.createObjectURL(file);
+ const preview=$("trimPreview");
+ preview.src=trimObjectUrl;
+ $("trimBox").classList.remove("hidden");
+ preview.onloadedmetadata=()=>{
+   $("trimStart").value="0";
+   $("trimEnd").value=String(Math.min(15,Math.floor(preview.duration*10)/10));
+ };
+ status("trimStatus","Choose start and end points, then tap Apply trim.");
+};
+
+window.trimSelectedVideo=async()=>{
+ try{
+   const file=selectedUploadFile||$("videoFile").files[0];
+   if(!file)throw new Error("Choose a video first.");
+   const start=Number($("trimStart").value);
+   const end=Number($("trimEnd").value);
+   const duration=$("trimPreview").duration;
+   if(!Number.isFinite(duration)||start<0||end<=start||end>duration)
+     throw new Error("Enter valid start and end points within the video duration.");
+   if(end-start<1)throw new Error("The trimmed clip must be at least 1 second.");
+   if(end-start>180)throw new Error("The trimmed clip must be no longer than 3 minutes.");
+   if(file.size>100*1024*1024)throw new Error("For mobile stability, choose a source video under 100 MB.");
+   status("trimStatus","Loading the video trimmer. Keep this page open...");
+   const {FFmpeg}=await import("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js");
+   const {toBlobURL,fetchFile}=await import("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js");
+   const ffmpeg=new FFmpeg();
+   const coreBase="https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
+   await ffmpeg.load({
+     coreURL:await toBlobURL(coreBase+"/ffmpeg-core.js","text/javascript"),
+     wasmURL:await toBlobURL(coreBase+"/ffmpeg-core.wasm","application/wasm")
+   });
+   const ext=file.name.toLowerCase().endsWith(".webm")?"webm":"mp4";
+   const inputName="input."+ext;
+   await ffmpeg.writeFile(inputName,await fetchFile(file));
+   const outputName="brotok-trimmed.mp4";
+   const code=await ffmpeg.exec([
+     "-ss",String(start),"-i",inputName,"-t",String(end-start),
+     "-c:v","libx264","-preset","ultrafast","-c:a","aac","-movflags","+faststart",outputName
+   ]);
+   if(code!==0)throw new Error("The video could not be trimmed. Try another MP4 or WebM file.");
+   const output=await ffmpeg.readFile(outputName);
+   trimmedUploadBlob=new Blob([output],{type:"video/mp4"});
+   status("trimStatus","Trim applied successfully. The trimmed clip will be uploaded.");
+ }catch(error){
+   status("trimStatus","Trimming failed: "+error.message);
+ }
+};
+
+window.uploadVideo=async()=>{
+ const originalFile=$("videoFile")?.files[0],file=trimmedUploadBlob?new File([trimmedUploadBlob],"brotok-trimmed.mp4",{type:"video/mp4"}):originalFile,caption=$("videoCaption")?.value.trim(),sound=$("videoSound")?.value.trim();
+ try{if(!user)throw new Error("Please log in or create an account before uploading videos. Guest mode is watch-only.");if(!file)throw new Error("Choose a video first.");if(file.size>100*1024*1024)throw new Error("For this starter version, choose a video under 100 MB.");if(!/^video\/(mp4|webm|quicktime)$/.test(file.type))throw new Error("Choose an MP4, WebM or MOV video.");
+ status("uploadStatus","Uploading video to Cloudinary...");
+ const form=new FormData();form.append("file",file);form.append("upload_preset",CONFIG.cloudinaryUnsignedPreset);form.append("resource_type","video");
+ const res=await fetch(`https://api.cloudinary.com/v1_1/${CONFIG.cloudinaryCloudName}/video/upload`,{method:"POST",body:form});const data=await res.json();if(!res.ok)throw new Error(data.error?.message||"Cloudinary upload failed.");
+ const doc={userId:user?.$id||"guest",username:user?.name||"Guest creator",videoUrl:data.secure_url,title:caption||"My BROTOK video",soundName:sound||"Original sound",cloudinaryPublicId:data.public_id,createdAt:new Date().toISOString()};
+ if(databaseConfigured&&user){await db.createDocument(CONFIG.databaseId,collection("videos"),ID.unique(),doc);}
+ else{const demo=JSON.parse(localStorage.getItem("brotok_demo_videos")||"[]");demo.unshift({...doc,id:"demo-"+Date.now()});localStorage.setItem("brotok_demo_videos",JSON.stringify(demo));}
+ status("uploadStatus","Upload complete!");await loadFeed();showPage("home");
+ }catch(e){status("uploadStatus",e.message);}
+};
+function reportsPage(){return `<section class="page"><h2 class="heading">Report a problem</h2><p class="muted">Help keep BROTOK safe. Reports are private and should be factual.</p><div class="panel"><label>What are you reporting?</label><select id="reportType" class="field"><option>Inappropriate content</option><option>Harassment or bullying</option><option>Fake account or impersonation</option><option>Spam or scam</option><option>Copyright concern</option><option>Technical problem</option><option>Other</option></select><label>Video or profile link (optional)</label><input id="reportTarget" class="field" placeholder="Paste a BROTOK link or username"><label>Explain the issue</label><textarea id="reportText" class="field" placeholder="Describe what happened..."></textarea><button class="goldbtn" onclick="submitReport()">Submit report</button><div id="reportStatus" class="status"></div></div></section>`;}
+window.submitReport=async()=>{try{if(!user)throw new Error("Please sign in to submit a report.");const type=$("reportType").value,description=$("reportText").value.trim();if(description.length<10)throw new Error("Please provide a little more detail.");if(!databaseConfigured)throw new Error("Connect the Appwrite database and create the reports collection before submitting live reports.");await db.createDocument(CONFIG.databaseId,collection("reports"),ID.unique(),{userId:user.$id,type,target:$("reportTarget").value.trim(),description,status:"submitted",createdAt:new Date().toISOString()});status("reportStatus","Your report has been submitted.");}catch(e){status("reportStatus",e.message);}};
+window.likeVideo=async(id)=>{if(!user){alert("Guest mode is watch-only. Sign in or create an account to like videos.");return;}try{requireDatabase();await db.createDocument(CONFIG.databaseId,collection("likes"),ID.unique(),{userId:user.$id,videoId:id,createdAt:new Date().toISOString()});alert("Liked.");}catch(e){alert("Like could not be saved: "+e.message);}};
+window.followCreator=async(id)=>{if(!user){alert("Guest mode is watch-only. Sign in or create an account to follow creators.");return;}if(!id||id===user.$id)return;try{requireDatabase();await db.createDocument(CONFIG.databaseId,collection("follows"),ID.unique(),{followerId:user.$id,followingId:id,createdAt:new Date().toISOString()});alert("Following creator.");}catch(e){alert("Follow could not be saved: "+e.message);}};
+window.openComments=(id)=>{if(!user){alert("Guest mode is watch-only. Sign in or create an account to comment.");return;}openModal("Comments",`<p class="muted">Comment storage will be connected when the Appwrite comments collection is configured.</p><textarea id="commentText" class="field" placeholder="Write a comment..."></textarea><button class="goldbtn" onclick="postComment('${esc(id)}')">Post comment</button><div id="commentStatus" class="status"></div>`);};
+window.postComment=async(id)=>{try{if(!user)throw new Error("Sign in to comment.");requireDatabase();const body=$("commentText").value.trim();if(!body)throw new Error("Write a comment first.");await db.createDocument(CONFIG.databaseId,collection("comments"),ID.unique(),{userId:user.$id,videoId:id,body,createdAt:new Date().toISOString()});status("commentStatus","Comment posted.");}catch(e){status("commentStatus",e.message);}};
+window.reportVideo=(id)=>{showPage("reports");setTimeout(()=>{if($("reportTarget"))$("reportTarget").value=id;},0);};
+function profilePage(){if(!user)return `<section class="page"><h2 class="heading">Profile</h2><div class="empty"><h3>Your profile is private until you sign in</h3><p>Guest viewers do not have a BROTOK profile. Log in or create an account to see your profile.</p><button class="goldbtn" onclick="logout()">Log in or create account</button></div></section>`;return `<section class="page"><h2 class="heading">Your profile</h2><div class="panel"><div class="row"><div class="avatar" style="display:grid;place-items:center;font-size:24px">♙</div><div><strong>${esc(user.name||"BROTOK creator")}</strong><div class="muted">${esc(user.email||"")}</div></div></div><div class="grid2" style="margin-top:15px"><div class="stat"><strong>${videos.filter(v=>v.userId===user.$id).length}</strong><span class="muted">Videos here</span></div><div class="stat"><strong>—</strong><span class="muted">Followers</span></div></div><button class="outlinebtn" style="width:100%;margin-top:15px" onclick="logout()">Log out</button></div></section>`;}
+function savedPage(){if(!user)return `<section class="page"><h2 class="heading">Saved videos</h2><div class="empty">Sign in or create an account to use Saved videos.</div></section>`;return `<section class="page"><h2 class="heading">Saved videos</h2><p class="muted">Saved videos on this device.</p>${saved.length?saved.map(id=>`<div class="listitem">${esc(id)}</div>`).join(""):`<div class="empty">You haven't saved any videos yet.</div>`}</section>`;}
+function explorePage(){return `<section class="page"><h2 class="heading">Explore BROTOK</h2><input class="field" placeholder="Search creators and captions" oninput="searchLocal(this.value)"><div id="searchResults">${videos.map(v=>`<div class="listitem"><strong>${esc(v.title||v.caption||"Video")}</strong><div class="muted">@${esc(v.username||"creator")}</div></div>`).join("")}</div></section>`;}
+window.searchLocal=(q)=>{const out=$("searchResults");if(out)out.innerHTML=videos.filter(v=>(v.title||v.caption||"").toLowerCase().includes(q.toLowerCase())||(v.username||"").toLowerCase().includes(q.toLowerCase())).map(v=>`<div class="listitem"><strong>${esc(v.title||v.caption||"Video")}</strong><div class="muted">@${esc(v.username||"creator")}</div></div>`).join("")||`<p class="muted">No matches found.</p>`;};
+function openModal(title,body){$("modalTitle").textContent=title;$("modalBody").innerHTML=body;$("modal").classList.remove("hidden");}
+window.closeModal=()=>$("modal").classList.add("hidden");
+window.logout=async()=>{try{if(authConfigured&&user)await account.deleteSession("current");}catch(e){}user=null;guest=false;$("authView").classList.remove("hidden");$("mainView").classList.add("hidden");$("bottomNav").classList.add("hidden");};
+init();
+</script>
+</body>
+</html>
