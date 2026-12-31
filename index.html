@@ -285,7 +285,7 @@ window.uploadVideo=async()=>{
     const data=await response.json();
     if(!response.ok)throw new Error(data.error?.message||"Cloudinary upload failed.");
     const videoUrl=data.secure_url.replace("/upload/",`/upload/so_${start},du_${duration}/`);
-    const doc={userId:user.$id,username:user.name||"BROTOK creator",videoUrl,title:caption||"My BROTOK video",soundName:sound||"Original sound",cloudinaryPublicId:data.public_id,createdAt:new Date().toISOString()};
+    const doc={user_id:user.$id,username:user.name||"BROTOK creator",videoUrl,title:caption||"My BROTOK video",soundName:sound||"Original sound",cloudinaryPublicId:data.public_id,createdAt:new Date().toISOString()};
     await db.createDocument(CONFIG.databaseId,collection("videos"),ID.unique(),doc);
     status("uploadStatus","Upload complete!");
     window.brotokTrim=null;
