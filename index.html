@@ -73,7 +73,7 @@ const authConfigured = !CONFIG.appwriteProjectId.startsWith("PASTE_");
 const databaseConfigured = authConfigured && !CONFIG.databaseId.startsWith("PASTE_");
 let user = null, guest = false, authMode = "login", currentPage = "home", feedTab = "foryou", muted = false;
 let videos = [], saved = JSON.parse(localStorage.getItem("brotok_saved") || "[]");
-let selectedUploadFile = null, trimmedUploadBlob = null, trimObjectUrl = null;
+let selectedUploadFile = null, trimObjectUrl = null;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const status = (id,msg) => { if($(id)) $(id).textContent=msg; };
@@ -137,79 +137,61 @@ window.setFeedTab=(tab,el)=>{feedTab=tab;document.querySelectorAll(".tabs button
 window.showPage=(p)=>{currentPage=p;render();};
 function createPage(){if(!user)return `<section class="page"><h2 class="heading">Create a video</h2><div class="empty"><h3>Sign in to upload</h3><p>Guest viewers can watch videos, but uploading is available only after you create an account or log in.</p><button class="goldbtn" onclick="logout()">Log in or create account</button></div></section>`;return `<section class="page"><h2 class="heading">Create a video</h2><div class="panel"><label>Choose video (MP4, WebM or MOV)</label><input id="videoFile" class="field" type="file" accept="video/mp4,video/webm,video/quicktime" onchange="previewTrimVideo()">
 <div id="trimBox" class="panel hidden" style="margin:10px 0;padding:12px">
-<strong style="color:var(--gold2)">✂ Trim your video</strong>
+<strong style="color:var(--gold2)">✂ Automatic 15-second trim</strong>
 <video id="trimPreview" controls playsinline style="width:100%;max-height:250px;background:#000;border-radius:10px;margin:10px 0"></video>
-<div class="row"><div><label>Start (seconds)</label><input id="trimStart" class="field" type="number" min="0" step="0.1" value="0"></div><div><label>End (seconds)</label><input id="trimEnd" class="field" type="number" min="0.1" step="0.1" value="15"></div></div>
-<p class="muted">Choose the section to keep. Trimming runs on your device before upload. Longer videos may take time and memory.</p>
-<button class="outlinebtn" style="width:100%" onclick="trimSelectedVideo()">Apply trim</button><div id="trimStatus" class="status"></div>
+<p id="trimStatus" class="status">Your video will be checked automatically.</p>
+<p class="muted">BROTOK automatically keeps the first 15 seconds of every longer video. You do not need to select or apply a trim.</p>
 </div>
-<label>Caption / title</label><textarea id="videoCaption" class="field" placeholder="Tell your story..."></textarea><label>Sound name (optional)</label><input id="videoSound" class="field" placeholder="Original sound"><button class="goldbtn" onclick="uploadVideo()">Upload video</button><div id="uploadStatus" class="status"></div><div class="notice">Uploads use your Cloudinary unsigned preset. Never add your Cloudinary API Secret to this page.</div></div></section>`;}
+<label>Caption / title</label><textarea id="videoCaption" class="field" placeholder="Tell your story..."></textarea><label>Sound name (optional)</label><input id="videoSound" class="field" placeholder="Original sound"><button class="goldbtn" id="uploadVideoButton" onclick="uploadVideo()">Upload video</button><div id="uploadStatus" class="status"></div><div class="notice">Uploads use your Cloudinary unsigned preset. Never add your Cloudinary API Secret to this page.</div></div></section>`;}
+
 window.previewTrimVideo=()=>{
  const file=$("videoFile").files[0];
  if(!file)return;
  selectedUploadFile=file;
- trimmedUploadBlob=null;
  if(trimObjectUrl)URL.revokeObjectURL(trimObjectUrl);
  trimObjectUrl=URL.createObjectURL(file);
  const preview=$("trimPreview");
  preview.src=trimObjectUrl;
  $("trimBox").classList.remove("hidden");
+ status("trimStatus","Checking video length...");
  preview.onloadedmetadata=()=>{
-   $("trimStart").value="0";
-   $("trimEnd").value=String(Math.min(15,Math.floor(preview.duration*10)/10));
+   const duration=preview.duration;
+   if(!Number.isFinite(duration)||duration<=0){
+     status("trimStatus","Could not read this video's length. Please choose another video.");
+     return;
+   }
+   status("trimStatus",duration>15
+     ?"Video is longer than 15 seconds. BROTOK will automatically keep the first 15 seconds."
+     :"Video is 15 seconds or shorter. It will be uploaded without trimming.");
  };
- status("trimStatus","Choose start and end points, then tap Apply trim.");
-};
-
-window.trimSelectedVideo=async()=>{
- try{
-   const file=selectedUploadFile||$("videoFile").files[0];
-   if(!file)throw new Error("Choose a video first.");
-   const start=Number($("trimStart").value);
-   const end=Number($("trimEnd").value);
-   const duration=$("trimPreview").duration;
-   if(!Number.isFinite(duration)||start<0||end<=start||end>duration)
-     throw new Error("Enter valid start and end points within the video duration.");
-   if(end-start<1)throw new Error("The trimmed clip must be at least 1 second.");
-   if(end-start>180)throw new Error("The trimmed clip must be no longer than 3 minutes.");
-   if(file.size>100*1024*1024)throw new Error("For mobile stability, choose a source video under 100 MB.");
-   status("trimStatus","Loading the video trimmer. Keep this page open...");
-   const {FFmpeg}=await import("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js");
-   const {toBlobURL,fetchFile}=await import("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js");
-   const ffmpeg=new FFmpeg();
-   const coreBase="https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
-   await ffmpeg.load({
-     coreURL:await toBlobURL(coreBase+"/ffmpeg-core.js","text/javascript"),
-     wasmURL:await toBlobURL(coreBase+"/ffmpeg-core.wasm","application/wasm")
-   });
-   const ext=file.name.toLowerCase().endsWith(".webm")?"webm":"mp4";
-   const inputName="input."+ext;
-   await ffmpeg.writeFile(inputName,await fetchFile(file));
-   const outputName="brotok-trimmed.mp4";
-   const code=await ffmpeg.exec([
-     "-ss",String(start),"-i",inputName,"-t",String(end-start),
-     "-c:v","libx264","-preset","ultrafast","-c:a","aac","-movflags","+faststart",outputName
-   ]);
-   if(code!==0)throw new Error("The video could not be trimmed. Try another MP4 or WebM file.");
-   const output=await ffmpeg.readFile(outputName);
-   trimmedUploadBlob=new Blob([output],{type:"video/mp4"});
-   status("trimStatus","Trim applied successfully. The trimmed clip will be uploaded.");
- }catch(error){
-   status("trimStatus","Trimming failed: "+error.message);
- }
 };
 
 window.uploadVideo=async()=>{
- const originalFile=$("videoFile")?.files[0],file=trimmedUploadBlob?new File([trimmedUploadBlob],"brotok-trimmed.mp4",{type:"video/mp4"}):originalFile,caption=$("videoCaption")?.value.trim(),sound=$("videoSound")?.value.trim();
- try{if(!user)throw new Error("Please log in or create an account before uploading videos. Guest mode is watch-only.");if(!file)throw new Error("Choose a video first.");if(file.size>100*1024*1024)throw new Error("For this starter version, choose a video under 100 MB.");if(!/^video\/(mp4|webm|quicktime)$/.test(file.type))throw new Error("Choose an MP4, WebM or MOV video.");
- status("uploadStatus","Uploading video to Cloudinary...");
- const form=new FormData();form.append("file",file);form.append("upload_preset",CONFIG.cloudinaryUnsignedPreset);form.append("resource_type","video");
- const res=await fetch(`https://api.cloudinary.com/v1_1/${CONFIG.cloudinaryCloudName}/video/upload`,{method:"POST",body:form});const data=await res.json();if(!res.ok)throw new Error(data.error?.message||"Cloudinary upload failed.");
- const doc={userId:user?.$id||"guest",username:user?.name||"Guest creator",videoUrl:data.secure_url,title:caption||"My BROTOK video",soundName:sound||"Original sound",cloudinaryPublicId:data.public_id,createdAt:new Date().toISOString()};
- if(databaseConfigured&&user){await db.createDocument(CONFIG.databaseId,collection("videos"),ID.unique(),doc);}
- else{const demo=JSON.parse(localStorage.getItem("brotok_demo_videos")||"[]");demo.unshift({...doc,id:"demo-"+Date.now()});localStorage.setItem("brotok_demo_videos",JSON.stringify(demo));}
- status("uploadStatus","Upload complete!");await loadFeed();showPage("home");
+ const originalFile=$("videoFile")?.files[0],caption=$("videoCaption")?.value.trim(),sound=$("videoSound")?.value.trim();
+ try{
+   if(!user)throw new Error("Please log in or create an account before uploading videos. Guest mode is watch-only.");
+   if(!originalFile)throw new Error("Choose a video first.");
+   if(originalFile.size>100*1024*1024)throw new Error("For this starter version, choose a video under 100 MB.");
+   if(!/^video\/(mp4|webm|quicktime)$/.test(originalFile.type))throw new Error("Choose an MP4, WebM or MOV video.");
+   const preview=$("trimPreview");
+   if(!preview||!Number.isFinite(preview.duration)||preview.duration<=0)throw new Error("Please wait for BROTOK to check the video length, then try again.");
+   const needsTrim=preview.duration>15;
+   const button=$("uploadVideoButton");
+   if(button)button.disabled=true;
+   status("uploadStatus",needsTrim?"Preparing your automatic 15-second clip...":"Preparing your video...");
+   const form=new FormData();form.append("file",originalFile);form.append("upload_preset",CONFIG.cloudinaryUnsignedPreset);form.append("resource_type","video");
+   const res=await fetch(`https://api.cloudinary.com/v1_1/${CONFIG.cloudinaryCloudName}/video/upload`,{method:"POST",body:form});
+   const data=await res.json();if(!res.ok)throw new Error(data.error?.message||"Cloudinary upload failed.");
+   // Cloudinary creates the short delivery version on demand; this avoids slow
+   // client-side FFmpeg/WASM encoding on mobile devices.
+   const videoUrl=needsTrim?data.secure_url.replace("/upload/","/upload/so_0,du_15/"):data.secure_url;
+   const doc={userId:user.$id,username:user.name||"BROTOK creator",videoUrl,title:caption||"My BROTOK video",soundName:sound||"Original sound",cloudinaryPublicId:data.public_id,createdAt:new Date().toISOString()};
+   if(databaseConfigured&&user){await db.createDocument(CONFIG.databaseId,collection("videos"),ID.unique(),doc);}
+   else{const demo=JSON.parse(localStorage.getItem("brotok_demo_videos")||"[]");demo.unshift({...doc,id:"demo-"+Date.now()});localStorage.setItem("brotok_demo_videos",JSON.stringify(demo));}
+   status("uploadStatus",needsTrim?"Upload complete! Your video is limited to 15 seconds.":"Upload complete!");
+   await loadFeed();showPage("home");
  }catch(e){status("uploadStatus",e.message);}
+ finally{const button=$("uploadVideoButton");if(button)button.disabled=false;}
 };
 function reportsPage(){return `<section class="page"><h2 class="heading">Report a problem</h2><p class="muted">Help keep BROTOK safe. Reports are private and should be factual.</p><div class="panel"><label>What are you reporting?</label><select id="reportType" class="field"><option>Inappropriate content</option><option>Harassment or bullying</option><option>Fake account or impersonation</option><option>Spam or scam</option><option>Copyright concern</option><option>Technical problem</option><option>Other</option></select><label>Video or profile link (optional)</label><input id="reportTarget" class="field" placeholder="Paste a BROTOK link or username"><label>Explain the issue</label><textarea id="reportText" class="field" placeholder="Describe what happened..."></textarea><button class="goldbtn" onclick="submitReport()">Submit report</button><div id="reportStatus" class="status"></div></div></section>`;}
 window.submitReport=async()=>{try{if(!user)throw new Error("Please sign in to submit a report.");const type=$("reportType").value,description=$("reportText").value.trim();if(description.length<10)throw new Error("Please provide a little more detail.");if(!databaseConfigured)throw new Error("Connect the Appwrite database and create the reports collection before submitting live reports.");await db.createDocument(CONFIG.databaseId,collection("reports"),ID.unique(),{userId:user.$id,type,target:$("reportTarget").value.trim(),description,status:"submitted",createdAt:new Date().toISOString()});status("reportStatus","Your report has been submitted.");}catch(e){status("reportStatus",e.message);}};
