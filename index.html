@@ -527,11 +527,17 @@ async function uploadVideo() {
     // Cloudinary delivery transformation selects the chosen clip; the source asset remains in Cloudinary.
     const videoUrl = data.secure_url.replace('/upload/', `/upload/so_${start},du_${duration}/`);
     const documentData = {
-      user_id: user.$id,
-      video_url: videoUrl,
-      caption: caption || 'My BROTOK video',
-      sound_name: 'Original sound'
-    };
+  user_id: user.$id,
+  video_url: videoUrl,
+  caption: caption || 'My BROTOK video'
+};
+
+await db.createDocument(
+  CONFIG.databaseId,
+  collection('videos'),
+  ID.unique(),
+  documentData
+);
     await db.createDocument(CONFIG.databaseId, collection('videos'), ID.unique(), documentData);
     trimState = null;
     if (trimObjectUrl) URL.revokeObjectURL(trimObjectUrl);
