@@ -451,17 +451,9 @@ function createPage() {
   return `<section class="page"><h2 class="heading">Create a video</h2><div class="panel">
     <label for="videoFile">Choose video (MP4, WebM or MOV)</label>
     <input id="videoFile" class="field" type="file" accept="video/mp4,video/webm,video/quicktime" data-action="preview-trim">
-    <div id="trimBox" class="panel hidden" style="margin:10px 0;padding:12px">
-      <strong style="color:var(--gold2)">✂ Trim your video to 30 seconds</strong>
-      <video id="trimPreview" controls playsinline style="width:100%;max-height:250px;background:#000;border-radius:10px;margin:10px 0"></video>
-      <p id="trimStatus" class="status">Checking video length...</p>
-      <label for="trimStart">Start time (seconds)</label><input id="trimStart" class="field" type="number" min="0" step="0.1" value="0">
-      <label for="trimEnd">End time (seconds)</label><input id="trimEnd" class="field" type="number" min="0" step="0.1" value="30">
-      <button class="goldbtn" type="button" data-action="apply-trim">Apply trim</button>
-      <p class="muted">Choose a section that is no longer than 30 seconds. Apply the trim before uploading.</p>
-    </div>
+    <video id="trimPreview" playsinline preload="metadata" style="display:none" aria-hidden="true"></video>
+    <p id="trimStatus" class="status" role="status" aria-live="polite">Videos longer than 30 seconds are automatically shortened to their first 30 seconds.</p>
     <label for="videoCaption">Caption / title</label><textarea id="videoCaption" class="field" placeholder="Tell your story..."></textarea>
-    <label for="videoSound">Sound name (optional)</label><input id="videoSound" class="field" placeholder="Original sound">
     <button class="goldbtn" id="uploadVideoButton" type="button" data-action="upload-video">Upload video</button>
     <div id="uploadStatus" class="status" role="status" aria-live="polite"></div>
     <div class="notice">Uploads use your Cloudinary unsigned preset. Never add your Cloudinary API Secret to this page.</div>
@@ -476,56 +468,33 @@ function previewTrimVideo() {
   trimObjectUrl = URL.createObjectURL(file);
   const preview = $('trimPreview');
   if (!preview) return;
+  setStatus('trimStatus', 'Checking video length…');
   preview.onloadedmetadata = () => {
     const duration = preview.duration;
     if (!Number.isFinite(duration) || duration <= 0) {
-      $('trimBox').classList.remove('hidden');
-      setStatus('trimStatus', 'Could not read this video length. Choose another video.');
+      trimState = null;
+      setStatus('trimStatus', 'Could not read this video length. Please choose another video.');
       return;
     }
-    if (duration <= 30) {
-      $('trimBox').classList.add('hidden');
-      trimState = { applied: true, start: 0, duration };
-      setStatus('uploadStatus', 'Video length checked. No trimming is needed.');
+    const finalDuration = Math.min(duration, 30);
+    trimState = { applied: true, start: 0, duration: finalDuration };
+    if (duration > 30) {
+      setStatus('trimStatus', 'Automatic trimming is ready: BROTOK will use the first 30 seconds.');
     } else {
-      $('trimBox').classList.remove('hidden');
-      $('trimStart').value = '0';
-      $('trimEnd').value = '30';
-      setStatus('trimStatus', 'This video is longer than 30 seconds. Select a section and apply the trim.');
+      setStatus('trimStatus', 'Your video is within 30 seconds. It will upload without being shortened.');
     }
   };
   preview.onerror = () => {
-    $('trimBox').classList.remove('hidden');
-    setStatus('trimStatus', 'This video preview could not be opened. Choose an MP4 or WebM video.');
+    trimState = null;
+    setStatus('trimStatus', 'This video could not be checked. Please choose another MP4, WebM or MOV video.');
   };
   preview.src = trimObjectUrl;
   preview.load();
 }
 
-function applyVideoTrim() {
-  const preview = $('trimPreview');
-  const start = Number($('trimStart')?.value);
-  const end = Number($('trimEnd')?.value);
-  if (!preview || !Number.isFinite(preview.duration) || preview.duration <= 0) {
-    setStatus('trimStatus', 'Please wait for the video to load.');
-    return;
-  }
-  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end > preview.duration) {
-    setStatus('trimStatus', 'Enter valid start and end times within the video.');
-    return;
-  }
-  if (end - start > 30) {
-    setStatus('trimStatus', 'Your selected section must be 30 seconds or less.');
-    return;
-  }
-  trimState = { applied: true, start, duration: end - start };
-  setStatus('trimStatus', 'Trim applied successfully. Your selected clip is ' + (end - start).toFixed(1) + ' seconds.');
-}
-
 async function uploadVideo() {
   const originalFile = $('videoFile')?.files?.[0];
   const caption = $('videoCaption')?.value.trim() || '';
-  const sound = $('videoSound')?.value.trim() || '';
   const button = $('uploadVideoButton');
   try {
     requireDatabase();
@@ -536,12 +505,10 @@ async function uploadVideo() {
     const preview = $('trimPreview');
     if (!preview || !Number.isFinite(preview.duration) || preview.duration <= 0) throw new Error('Please wait for BROTOK to check the video length.');
     if (!trimState) {
-      if (preview.duration > 30) throw new Error('Please apply your video trim before uploading.');
-      trimState = { applied: true, start: 0, duration: preview.duration };
+      trimState = { applied: true, start: 0, duration: Math.min(preview.duration, 30) };
     }
-    if (preview.duration > 30 && !trimState.applied) throw new Error('Please apply your video trim before uploading.');
-    const start = trimState.start || 0;
-    const duration = trimState.duration || preview.duration;
+    const start = 0;
+    const duration = Math.min(30, trimState.duration || preview.duration);
     if (duration <= 0 || duration > 30) throw new Error('Your final video must be longer than zero and no longer than 30 seconds.');
 
     button.disabled = true;
@@ -563,7 +530,7 @@ async function uploadVideo() {
       user_id: user.$id,
       video_url: videoUrl,
       caption: caption || 'My BROTOK video',
-      sound_name: sound || 'Original sound'
+      sound_name: 'Original sound'
     };
     await db.createDocument(CONFIG.databaseId, collection('videos'), ID.unique(), documentData);
     trimState = null;
@@ -755,7 +722,6 @@ function handleClick(event) {
       document.querySelectorAll('#feedTabs button').forEach((item) => item.classList.toggle('active', item === button));
       break;
     case 'preview-trim': previewTrimVideo(); break;
-    case 'apply-trim': applyVideoTrim(); break;
     case 'upload-video': uploadVideo(); break;
     case 'like-video': likeVideo(id); break;
     case 'open-comments': openComments(id); break;
