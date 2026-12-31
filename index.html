@@ -377,6 +377,12 @@ window.logout=async()=>{
   $("bottomNav").classList.add("hidden");
   status("authStatus","");
 };
+  Object.assign(window,{
+  toggleAuth,
+  emailAuth,
+  googleLogin,
+  guestMode
+});
 init();
 </script>
 </body>
