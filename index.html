@@ -70,6 +70,12 @@ const CONFIG={
 };
 
 const client=new Client().setEndpoint(CONFIG.appwriteEndpoint).setProject(CONFIG.appwriteProjectId);
+  Object.assign(window,{
+  toggleAuth,
+  emailAuth,
+  googleLogin,
+  guestMode
+});
 const account=new Account(client);
 const db=new Databases(client);
 const authConfigured=!!CONFIG.appwriteProjectId;
