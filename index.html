@@ -254,10 +254,12 @@ async function init() {
         return;
       }
     } catch (error) {
-      console.warn(
-        'BROTOK session check:',
-        error?.message || error
-      );
+      console.error('BROTOK Appwrite session error:', error);
+
+lastSessionError =
+  `${error?.code || 'Unknown code'}: ${error?.message || String(error)}`;
+        
+      
 
       user = null;
     }
