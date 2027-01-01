@@ -1863,6 +1863,237 @@ document.querySelectorAll("[data-page]").forEach(button => {
 /* ==========================================
    END OF PART 5
 ========================================== */
+  /* ==========================================
+   BROTOK — PART 6
+   LIKES, COMMENTS AND SAVED VIDEOS
+========================================== */
+
+const BROTOK_SAVED_KEY = "brotok_saved";
+
+function getSavedVideos() {
+  try {
+    return JSON.parse(
+      localStorage.getItem(BROTOK_SAVED_KEY) || "[]"
+    );
+  } catch {
+    return [];
+  }
+}
+
+function saveSavedVideos(ids) {
+  localStorage.setItem(
+    BROTOK_SAVED_KEY,
+    JSON.stringify(ids)
+  );
+}
+
+function isVideoSaved(videoId) {
+  return getSavedVideos().includes(videoId);
+}
+
+/* ADD SOCIAL BUTTONS TO FEED */
+
+const brotokOriginalRenderFeed = renderFeed;
+
+renderFeed = function(videos) {
+  brotokOriginalRenderFeed(videos);
+
+  document.querySelectorAll("#feedPage .video-card")
+    .forEach((card, index) => {
+      const video = videos[index];
+
+      if (!video || !video.$id) return;
+
+      const actions = card.querySelector(".video-actions");
+
+      if (!actions) return;
+
+      actions.insertAdjacentHTML("beforeend", `
+        <button
+          class="video-action"
+          type="button"
+          data-social-action="like"
+          data-video-id="${escapeHTML(video.$id)}"
+        >♡</button>
+
+        <button
+          class="video-action"
+          type="button"
+          data-social-action="comment"
+          data-video-id="${escapeHTML(video.$id)}"
+        >💬</button>
+
+        <button
+          class="video-action"
+          type="button"
+          data-social-action="save"
+          data-video-id="${escapeHTML(video.$id)}"
+        >${isVideoSaved(video.$id) ? "★" : "☆"}</button>
+      `);
+    });
+
+  loadMyFeedLikes();
+};
+
+/* CHECK WHICH VIDEOS I HAVE LIKED */
+
+async function loadMyFeedLikes() {
+  if (!currentUser || isGuest || !databases) return;
+
+  for (const video of videosCache) {
+    try {
+      const result = await databases.listDocuments(
+        APPWRITE_DATABASE_ID,
+        COLLECTIONS.likes,
+        [
+          Query.equal("userId", currentUser.$id),
+          Query.equal("videoId", video.$id),
+          Query.limit(1)
+        ]
+      );
+
+      const button = document.querySelector(
+        `[data-social-action="like"][data-video-id="${video.$id}"]`
+      );
+
+      if (button) {
+        button.textContent =
+          result.documents.length ? "♥" : "♡";
+      }
+
+    } catch (error) {
+      console.error("Like check failed:", error);
+    }
+  }
+}
+
+/* LIKE OR UNLIKE VIDEO */
+
+async function toggleVideoLike(videoId, button) {
+  if (!currentUser || isGuest) {
+    alert("Please log in to like videos.");
+    return;
+  }
+
+  try {
+    const result = await databases.listDocuments(
+      APPWRITE_DATABASE_ID,
+      COLLECTIONS.likes,
+      [
+        Query.equal("userId", currentUser.$id),
+        Query.equal("videoId", videoId),
+        Query.limit(1)
+      ]
+    );
+
+    if (result.documents.length > 0) {
+      await databases.deleteDocument(
+        APPWRITE_DATABASE_ID,
+        COLLECTIONS.likes,
+        result.documents[0].$id
+      );
+
+      button.textContent = "♡";
+
+    } else {
+      await databases.createDocument(
+        APPWRITE_DATABASE_ID,
+        COLLECTIONS.likes,
+        ID.unique(),
+        {
+          userId: currentUser.$id,
+          videoId: videoId
+        }
+      );
+
+      button.textContent = "♥";
+    }
+
+  } catch (error) {
+    console.error("Like error:", error);
+    alert("Unable to update like. Please try again.");
+  }
+}
+
+/* ADD COMMENT */
+
+async function addVideoComment(videoId) {
+  if (!currentUser || isGuest) {
+    alert("Please log in to comment.");
+    return;
+  }
+
+  const comment = prompt("Write your comment:");
+
+  if (!comment || !comment.trim()) return;
+
+  if (comment.trim().length > 500) {
+    alert("Comments must be 500 characters or fewer.");
+    return;
+  }
+
+  try {
+    await databases.createDocument(
+      APPWRITE_DATABASE_ID,
+      COLLECTIONS.comments,
+      ID.unique(),
+      {
+        userId: currentUser.$id,
+        videoId: videoId,
+        text: comment.trim()
+      }
+    );
+
+    alert("Comment posted successfully!");
+
+  } catch (error) {
+    console.error("Comment error:", error);
+    alert("Unable to post comment. Please try again.");
+  }
+}
+
+/* SAVE OR UNSAVE VIDEO */
+
+function toggleSavedVideo(videoId, button) {
+  let saved = getSavedVideos();
+
+  if (saved.includes(videoId)) {
+    saved = saved.filter(id => id !== videoId);
+    button.textContent = "☆";
+  } else {
+    saved.push(videoId);
+    button.textContent = "★";
+  }
+
+  saveSavedVideos(saved);
+}
+
+/* SOCIAL BUTTON EVENTS */
+
+document.addEventListener("click", async event => {
+  const button = event.target.closest("[data-social-action]");
+
+  if (!button) return;
+
+  const videoId = button.dataset.videoId;
+  const action = button.dataset.socialAction;
+
+  if (action === "like") {
+    await toggleVideoLike(videoId, button);
+  }
+
+  if (action === "comment") {
+    await addVideoComment(videoId);
+  }
+
+  if (action === "save") {
+    toggleSavedVideo(videoId, button);
+  }
+});
+
+/* ==========================================
+   END OF PART 6
+========================================== */
       
    
 
