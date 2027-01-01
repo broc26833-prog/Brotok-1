@@ -492,65 +492,159 @@ function previewTrimVideo() {
   preview.load();
 }
 
+
 async function uploadVideo() {
   const originalFile = $('videoFile')?.files?.[0];
   const caption = $('videoCaption')?.value.trim() || '';
   const button = $('uploadVideoButton');
+
   try {
     requireDatabase();
+
     if (!user) throw new Error('Please log in before uploading.');
     if (!originalFile) throw new Error('Choose a video first.');
-    if (originalFile.size > 100 * 1024 * 1024) throw new Error('Choose a video under 100 MB.');
-    if (!/^video\/(mp4|webm|quicktime)$/.test(originalFile.type)) throw new Error('Choose an MP4, WebM or MOV video.');
-    const preview = $('trimPreview');
-    if (!preview || !Number.isFinite(preview.duration) || preview.duration <= 0) throw new Error('Please wait for BROTOK to check the video length.');
-    if (!trimState) {
-      trimState = { applied: true, start: 0, duration: Math.min(preview.duration, 30) };
+
+    if (originalFile.size > 100 * 1024 * 1024) {
+      throw new Error('Choose a video under 100 MB.');
     }
+
+    if (!/^video\/(mp4|webm|quicktime)$/.test(originalFile.type)) {
+      throw new Error('Choose an MP4, WebM or MOV video.');
+    }
+
+    const preview = $('trimPreview');
+
+    if (!preview || !Number.isFinite(preview.duration) || preview.duration <= 0) {
+      throw new Error('Please wait for BROTOK to check the video length.');
+    }
+
+    // Automatically use the first 30 seconds.
     const start = 0;
-    const duration = Math.min(30, trimState.duration || preview.duration);
-    if (duration <= 0 || duration > 30) throw new Error('Your final video must be longer than zero and no longer than 30 seconds.');
+    const duration = Math.min(30, preview.duration);
+
+    if (duration <= 0) {
+      throw new Error('Invalid video duration.');
+    }
 
     button.disabled = true;
-    setStatus('uploadStatus', 'Uploading your video…');
+
+    setStatus('uploadStatus', 'Preparing your video...');
+
     const form = new FormData();
     form.append('file', originalFile);
     form.append('upload_preset', CONFIG.cloudinaryUnsignedPreset);
-    const response = await fetch(`https://api.cloudinary.com/v1_1/${CONFIG.cloudinaryCloudName}/video/upload`, {
-      method: 'POST',
-      body: form
+
+    // Upload with progress tracking.
+    const data = await new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+
+      xhr.open(
+        'POST',
+        `https://api.cloudinary.com/v1_1/${CONFIG.cloudinaryCloudName}/video/upload`
+      );
+
+      xhr.timeout = 300000;
+
+      xhr.upload.onprogress = event => {
+        if (event.lengthComputable) {
+          const percent = Math.round(
+            (event.loaded / event.total) * 100
+          );
+
+          setStatus(
+            'uploadStatus',
+            `Uploading your video... ${percent}%`
+          );
+        }
+      };
+
+      xhr.onload = () => {
+        let result;
+
+        try {
+          result = JSON.parse(xhr.responseText);
+        } catch {
+          reject(new Error('Invalid response from Cloudinary.'));
+          return;
+        }
+
+        if (xhr.status < 200 || xhr.status >= 300) {
+          reject(new Error(
+            result?.error?.message || 'Cloudinary upload failed.'
+          ));
+          return;
+        }
+
+        resolve(result);
+      };
+
+      xhr.onerror = () => {
+        reject(new Error('Network error. Check your internet connection.'));
+      };
+
+      xhr.ontimeout = () => {
+        reject(new Error('Upload timed out. Please try again with a stable connection.'));
+      };
+
+      xhr.onabort = () => {
+        reject(new Error('Video upload was cancelled.'));
+      };
+
+      xhr.send(form);
     });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data?.error?.message || 'Cloudinary upload failed.');
-    if (!data?.secure_url) throw new Error('Cloudinary did not return a video URL.');
 
-    // Cloudinary delivery transformation selects the chosen clip; the source asset remains in Cloudinary.
-    const videoUrl = data.secure_url.replace('/upload/', `/upload/so_${start},du_${duration}/`);
+    if (!data?.secure_url) {
+      throw new Error('Cloudinary did not return a video URL.');
+    }
+
+    setStatus('uploadStatus', 'Saving your video to BROTOK...');
+
+    // Apply automatic first-30-seconds trimming.
+    const videoUrl = data.secure_url.replace(
+      '/upload/',
+      `/upload/so_${start},du_${duration}/`
+    );
+
     const documentData = {
-  user_id: user.$id,
-  video_url: videoUrl,
-  caption: caption || 'My BROTOK video'
-};
+      user_id: user.$id,
+      video_url: videoUrl,
+      caption: caption || 'My BROTOK video'
+    };
 
-await db.createDocument(
-  CONFIG.databaseId,
-  collection('videos'),
-  ID.unique(),
-  documentData
-);
-    await db.createDocument(CONFIG.databaseId, collection('videos'), ID.unique(), documentData);
+    // Save ONCE only.
+    await db.createDocument(
+      CONFIG.databaseId,
+      collection('videos'),
+      ID.unique(),
+      documentData
+    );
+
     trimState = null;
-    if (trimObjectUrl) URL.revokeObjectURL(trimObjectUrl);
+
+    if (trimObjectUrl) {
+      URL.revokeObjectURL(trimObjectUrl);
+    }
+
     trimObjectUrl = null;
+
+    setStatus('uploadStatus', 'Video uploaded successfully!');
+
     await loadFeed();
     showPage('home');
+
   } catch (error) {
     console.error('BROTOK video upload:', error);
-    setStatus('uploadStatus', error?.message || 'Video upload failed. Please try again.');
+
+    setStatus(
+      'uploadStatus',
+      error?.message || 'Video upload failed. Please try again.'
+    );
+
   } finally {
     if (button) button.disabled = false;
   }
 }
+  
 
 function reportsPage() {
   if (!user) return `<section class="page"><h2 class="heading">Report a problem</h2><div class="empty">Sign in to submit a report.</div></section>`;
