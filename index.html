@@ -215,24 +215,68 @@ async function loadAppwriteSdk() {
 
 async function init() {
   if (!sdkReady) return;
-  try {
-    user = await account.get();
-    guest = false;
-    await enterApp();
-    return;
-  } catch (error) {
-    // No active session is a normal first-visit condition.
-    user = null;
-  }
 
-  if (sessionStorage.getItem('brotok_oauth_pending') === '1') {
+  const params = new URLSearchParams(window.location.search);
+  const oauthResult = params.get('oauth');
+  const oauthPending =
+    sessionStorage.getItem('brotok_oauth_pending') === '1' ||
+    oauthResult === 'success';
+
+  // Google reported a failed return.
+  if (oauthResult === 'failed') {
     sessionStorage.removeItem('brotok_oauth_pending');
-    setStatus('authStatus', 'Google sign-in was not completed. You can try again or use email login.');
-  } else {
-    setStatus('authStatus', '');
+    user = null;
+    showAuth('Google sign-in did not complete. Please try again.');
+    return;
   }
-}
 
+  // Check whether Appwrite recognises the current session.
+  const attempts = oauthPending ? 5 : 1;
+
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      user = await account.get();
+
+      if (user && user.$id) {
+        guest = false;
+        sessionStorage.removeItem('brotok_oauth_pending');
+
+        // Remove the OAuth return parameter from the address.
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('oauth');
+
+        window.history.replaceState(
+          {},
+          document.title,
+          cleanUrl.pathname + cleanUrl.search + cleanUrl.hash
+        );
+
+        await enterApp();
+        return;
+      }
+    } catch (error) {
+      console.warn(
+        'BROTOK session check:',
+        error?.message || error
+      );
+
+      user = null;
+    }
+
+    if (attempt < attempts - 1) {
+      await new Promise(resolve => setTimeout(resolve, 800));
+    }
+  }
+
+  sessionStorage.removeItem('brotok_oauth_pending');
+  user = null;
+
+  showAuth(
+    oauthPending
+      ? 'Google returned, but BROTOK could not confirm your session. Please try again.'
+      : ''
+  );
+}
 async function emailAuth() {
   const button = $('authSubmit');
   const email = $('email').value.trim();
