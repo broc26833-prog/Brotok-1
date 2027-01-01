@@ -1638,8 +1638,230 @@ async function loadProfileVideos(userId) {
 }
 
 /* ==========================================
-   END OF PART 4
-   PART 5 CONTINUES HERE
+   BROTOK — PART 5
+   VIDEO FEED SYSTEM
+========================================== */
+
+let feedObserver = null;
+let activeFeedVideo = null;
+let feedLoading = false;
+
+function stopFeedVideos() {
+  document.querySelectorAll("#feedPage video").forEach(video => {
+    video.pause();
+  });
+
+  activeFeedVideo = null;
+}
+
+function setupFeedAutoplay() {
+  if (feedObserver) {
+    feedObserver.disconnect();
+  }
+
+  const videos = document.querySelectorAll(
+    "#feedPage .feed-video"
+  );
+
+  feedObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      const video = entry.target;
+
+      if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+        stopFeedVideos();
+
+        activeFeedVideo = video;
+        video.muted = true;
+
+        video.play().catch(() => {
+          console.log("Video playback requires user interaction.");
+        });
+
+      } else {
+        video.pause();
+      }
+    });
+  }, {
+    threshold: [0, 0.65, 1]
+  });
+
+  videos.forEach(video => {
+    feedObserver.observe(video);
+  });
+}
+
+function renderFeed(videos) {
+  const feed = $("feedPage");
+
+  if (!feed) return;
+
+  if (!videos || videos.length === 0) {
+    feed.innerHTML = `
+      <div class="page-panel">
+        <h2>Welcome to BROTOK</h2>
+        <p>No videos have been uploaded yet.</p>
+        <p>Be the first to share your story.</p>
+      </div>
+    `;
+    return;
+  }
+
+  feed.innerHTML = videos.map((item, index) => {
+    const videoUrl = escapeHTML(item.videoUrl || "");
+    const caption = escapeHTML(item.caption || "");
+    const username = escapeHTML(
+      item.username || "BROTOK Creator"
+    );
+
+    if (!videoUrl) return "";
+
+    return `
+      <section class="video-card" data-video-card="${index}">
+
+        <video
+          class="feed-video"
+          src="${videoUrl}"
+          playsinline
+          loop
+          muted
+          preload="metadata"
+        ></video>
+
+        <div class="video-bottom">
+          <div class="video-info">
+            <strong>@${username}</strong>
+            <p>${caption}</p>
+          </div>
+        </div>
+
+        <div class="video-actions">
+
+          <button
+            class="video-action"
+            type="button"
+            data-feed-action="sound"
+            aria-label="Turn sound on or off"
+          >🔇</button>
+
+          <button
+            class="video-action"
+            type="button"
+            data-feed-action="play"
+            aria-label="Play or pause video"
+          >▶</button>
+
+        </div>
+
+      </section>
+    `;
+  }).join("");
+
+  setupFeedAutoplay();
+}
+
+async function loadFeed() {
+  const feed = $("feedPage");
+
+  if (!feed || feedLoading) return;
+
+  if (!databases) {
+    feed.innerHTML = `
+      <div class="page-panel">
+        <p>Connecting to BROTOK...</p>
+      </div>
+    `;
+    return;
+  }
+
+  feedLoading = true;
+
+  feed.innerHTML = `
+    <div class="page-panel">
+      <p>Loading videos...</p>
+    </div>
+  `;
+
+  try {
+    const result = await databases.listDocuments(
+      APPWRITE_DATABASE_ID,
+      COLLECTIONS.videos,
+      [
+        Query.orderDesc("$createdAt"),
+        Query.limit(50)
+      ]
+    );
+
+    videosCache = result.documents || [];
+
+    renderFeed(videosCache);
+
+  } catch (error) {
+    console.error("Feed loading error:", error);
+
+    feed.innerHTML = `
+      <div class="page-panel">
+        <h3>Unable to load videos</h3>
+        <p>Please check your connection and try again.</p>
+        <button onclick="location.reload()">
+          Try again
+        </button>
+      </div>
+    `;
+
+  } finally {
+    feedLoading = false;
+  }
+}
+
+/* VIDEO BUTTON CONTROLS */
+
+document.addEventListener("click", event => {
+  const button = event.target.closest("[data-feed-action]");
+
+  if (!button) return;
+
+  const card = button.closest(".video-card");
+  const video = card?.querySelector("video");
+
+  if (!video) return;
+
+  const action = button.dataset.feedAction;
+
+  if (action === "sound") {
+    video.muted = !video.muted;
+
+    button.textContent = video.muted ? "🔇" : "🔊";
+
+    if (video.paused) {
+      video.play().catch(() => {});
+    }
+  }
+
+  if (action === "play") {
+    if (video.paused) {
+      video.play().catch(() => {});
+      button.textContent = "⏸";
+    } else {
+      video.pause();
+      button.textContent = "▶";
+    }
+  }
+});
+
+/* PAUSE VIDEOS WHEN LEAVING HOME */
+
+document.querySelectorAll("[data-page]").forEach(button => {
+  button.addEventListener("click", () => {
+    if (button.dataset.page !== "home") {
+      stopFeedVideos();
+    } else {
+      loadFeed();
+    }
+  });
+});
+
+/* ==========================================
+   END OF PART 5
 ========================================== */
       
    
