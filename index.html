@@ -2407,6 +2407,199 @@ document.addEventListener("keydown", event => {
 /* ==========================================
    END OF PART 8
 ========================================== */
+  /* ==========================================
+   BROTOK — PART 9
+   NOTIFICATIONS SYSTEM
+========================================== */
+
+let brotokNotifications = [];
+let notificationsLoading = false;
+
+async function loadNotifications() {
+  const container = $("feedPage");
+
+  if (!container) return;
+
+  if (!currentUser || isGuest) {
+    container.innerHTML = `
+      <div class="page-panel">
+        <h2>Notifications</h2>
+        <p>Log in to view your notifications.</p>
+      </div>
+    `;
+    return;
+  }
+
+  if (notificationsLoading) return;
+
+  notificationsLoading = true;
+
+  container.innerHTML = `
+    <div class="page-panel">
+      <p>Loading notifications...</p>
+    </div>
+  `;
+
+  try {
+    const [likesResult, commentsResult, followsResult] =
+      await Promise.all([
+        databases.listDocuments(
+          APPWRITE_DATABASE_ID,
+          COLLECTIONS.likes,
+          [Query.limit(100)]
+        ),
+        databases.listDocuments(
+          APPWRITE_DATABASE_ID,
+          COLLECTIONS.comments,
+          [Query.limit(100)]
+        ),
+        databases.listDocuments(
+          APPWRITE_DATABASE_ID,
+          COLLECTIONS.follows,
+          [Query.limit(100)]
+        )
+      ]);
+
+    const myVideoIds = videosCache
+      .filter(video => video.userId === currentUser.$id)
+      .map(video => video.$id);
+
+    const notifications = [];
+
+    likesResult.documents.forEach(item => {
+      const video = videosCache.find(
+        v => v.$id === item.videoId
+      );
+
+      if (
+        video &&
+        video.userId === currentUser.$id &&
+        item.userId !== currentUser.$id
+      ) {
+        notifications.push({
+          type: "like",
+          text: "Someone liked your video.",
+          date: item.$createdAt
+        });
+      }
+    });
+
+    commentsResult.documents.forEach(item => {
+      if (
+        myVideoIds.includes(item.videoId) &&
+        item.userId !== currentUser.$id
+      ) {
+        notifications.push({
+          type: "comment",
+          text: "Someone commented on your video.",
+          date: item.$createdAt
+        });
+      }
+    });
+
+    followsResult.documents.forEach(item => {
+      if (
+        item.followingId === currentUser.$id &&
+        item.userId !== currentUser.$id
+      ) {
+        notifications.push({
+          type: "follow",
+          text: "Someone followed you.",
+          date: item.$createdAt
+        });
+      }
+    });
+
+    notifications.sort((a, b) =>
+      new Date(b.date || 0) - new Date(a.date || 0)
+    );
+
+    brotokNotifications = notifications;
+
+    renderNotifications();
+
+  } catch (error) {
+    console.error("Notification error:", error);
+
+    container.innerHTML = `
+      <div class="page-panel">
+        <h2>Notifications</h2>
+        <p>Unable to load notifications.</p>
+      </div>
+    `;
+
+  } finally {
+    notificationsLoading = false;
+  }
+}
+
+function renderNotifications() {
+  const container = $("feedPage");
+
+  if (!container) return;
+
+  if (!brotokNotifications.length) {
+    container.innerHTML = `
+      <div class="page-panel">
+        <h2>Notifications</h2>
+        <p>You have no new notifications.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="page-panel">
+      <h2>Notifications</h2>
+
+      <div id="brotokNotificationList"></div>
+    </div>
+  `;
+
+  const list = $("brotokNotificationList");
+
+  brotokNotifications.forEach(notification => {
+    const item = document.createElement("div");
+
+    item.className = "page-panel";
+    item.style.marginTop = "10px";
+
+    const icon = document.createElement("span");
+
+    icon.textContent =
+      notification.type === "like" ? "♥ " :
+      notification.type === "comment" ? "💬 " : "👤 ";
+
+    const message = document.createElement("span");
+    message.textContent = notification.text;
+
+    const date = document.createElement("small");
+    date.textContent = notification.date
+      ? new Date(notification.date).toLocaleString()
+      : "";
+
+    item.append(icon, message, document.createElement("br"), date);
+
+    list.appendChild(item);
+  });
+}
+
+/* OPEN NOTIFICATIONS */
+
+document.addEventListener("click", event => {
+  const button = event.target.closest(
+    '[data-action="notifications"]'
+  );
+
+  if (button) {
+    currentPage = "notifications";
+    loadNotifications();
+  }
+});
+
+/* ==========================================
+   END OF PART 9
+========================================== */
       
    
 
