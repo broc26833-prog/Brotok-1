@@ -1262,6 +1262,386 @@ async function completePasswordReset() {
 /* ==========================================
    COMPLETE PART 3
    
+/* ==========================================
+   BROTOK — PART 4
+   PROFILE SYSTEM
+========================================== */
+
+let currentProfile = null;
+
+/* ==========================================
+   CREATE OR LOAD USER PROFILE
+========================================== */
+
+async function ensureProfile() {
+  if (!currentUser || isGuest) return null;
+
+  try {
+    const userId = currentUser.$id;
+
+    const profiles = await databases.listDocuments(
+      APPWRITE_DATABASE_ID,
+      COLLECTIONS.profiles,
+      [
+        Query.equal("userId", userId),
+        Query.limit(1)
+      ]
+    );
+
+    if (profiles.documents.length > 0) {
+      currentProfile = profiles.documents[0];
+      return currentProfile;
+    }
+
+    const username =
+      currentUser.name?.trim() ||
+      currentUser.email?.split("@")[0] ||
+      "BROTOK_User";
+
+    currentProfile = await databases.createDocument(
+      APPWRITE_DATABASE_ID,
+      COLLECTIONS.profiles,
+      ID.unique(),
+      {
+        userId: userId,
+        username: username,
+        bio: "Welcome to my BROTOK profile!",
+        avatarUrl: ""
+      }
+    );
+
+    return currentProfile;
+
+  } catch (error) {
+    console.error("Profile loading error:", error);
+    return null;
+  }
+}
+
+/* ==========================================
+   DISPLAY PROFILE PAGE
+========================================== */
+
+async function showProfilePage(userId = null) {
+  const targetUserId = userId || currentUser?.$id;
+
+  if (!targetUserId) {
+    $("pageContent").innerHTML = `
+      <h2 class="page-title">Profile</h2>
+      <div class="empty-message">
+        Log in to view your profile.
+      </div>
+    `;
+    return;
+  }
+
+  $("feedPage").classList.add("hidden");
+  $("pageContent").classList.remove("hidden");
+
+  $("pageContent").innerHTML = `
+    <h2 class="page-title">My Profile</h2>
+    <div class="panel">
+      <p>Loading profile...</p>
+    </div>
+  `;
+
+  try {
+    let profile = null;
+
+    if (currentProfile?.userId === targetUserId) {
+      profile = currentProfile;
+    } else {
+      const result = await databases.listDocuments(
+        APPWRITE_DATABASE_ID,
+        COLLECTIONS.profiles,
+        [
+          Query.equal("userId", targetUserId),
+          Query.limit(1)
+        ]
+      );
+
+      profile = result.documents[0] || null;
+    }
+
+    if (!profile) {
+      throw new Error("Profile not found.");
+    }
+
+    const isOwnProfile =
+      currentUser && currentUser.$id === targetUserId;
+
+    const username = escapeHTML(profile.username || "BROTOK User");
+    const bio = escapeHTML(profile.bio || "No bio yet.");
+    const avatar = profile.avatarUrl
+      ? escapeHTML(profile.avatarUrl)
+      : "";
+
+    $("pageContent").innerHTML = `
+      <h2 class="page-title">Profile</h2>
+
+      <div class="panel" style="text-align:center;">
+
+        ${
+          avatar
+            ? `<img src="${avatar}"
+                 alt="Profile picture"
+                 style="width:95px;height:95px;border-radius:50%;object-fit:cover;margin-bottom:12px;">`
+            : `<div style="width:95px;height:95px;border-radius:50%;background:#292929;color:#d8ad55;display:flex;align-items:center;justify-content:center;font-size:35px;margin:0 auto 12px;">♙</div>`
+        }
+
+        <h2 class="gold-text">${username}</h2>
+
+        <p style="margin-top:10px;">${bio}</p>
+
+        ${
+          isOwnProfile
+            ? `<button class="form-button"
+                 style="margin-top:18px;"
+                 id="editProfileButton">
+                 Edit Profile
+               </button>`
+            : `<button class="form-button"
+                 style="margin-top:18px;"
+                 id="followProfileButton"
+                 data-user-id="${escapeHTML(targetUserId)}">
+                 Follow
+               </button>`
+        }
+
+      </div>
+
+      <div class="panel">
+        <h3 class="gold-text">My BROTOK journey</h3>
+        <p style="margin-top:10px;">
+          Share videos, discover creators and build your community.
+        </p>
+      </div>
+
+      <div id="profileVideos">
+        <p class="muted">Your videos will appear here.</p>
+      </div>
+    `;
+
+    if (isOwnProfile) {
+      $("editProfileButton").addEventListener(
+        "click",
+        showEditProfile
+      );
+    }
+
+    if (!isOwnProfile) {
+      $("followProfileButton").addEventListener(
+        "click",
+        () => followUser(targetUserId)
+      );
+    }
+
+    if (typeof loadProfileVideos === "function") {
+      await loadProfileVideos(targetUserId);
+    }
+
+  } catch (error) {
+    console.error("Profile display error:", error);
+
+    $("pageContent").innerHTML = `
+      <h2 class="page-title">Profile</h2>
+      <div class="empty-message">
+        Could not load this profile.
+      </div>
+    `;
+  }
+}
+
+/* ==========================================
+   EDIT PROFILE
+========================================== */
+
+function showEditProfile() {
+  if (!currentProfile || isGuest) return;
+
+  $("pageContent").innerHTML = `
+    <h2 class="page-title">Edit Profile</h2>
+
+    <div class="panel">
+
+      <label class="muted">Username</label>
+
+      <input
+        id="editUsername"
+        class="form-input"
+        maxlength="30"
+        value="${escapeHTML(currentProfile.username || "")}"
+      >
+
+      <label class="muted">Bio</label>
+
+      <textarea
+        id="editBio"
+        class="form-input"
+        maxlength="160"
+        rows="4"
+      >${escapeHTML(currentProfile.bio || "")}</textarea>
+
+      <label class="muted">Profile picture URL</label>
+
+      <input
+        id="editAvatar"
+        class="form-input"
+        type="url"
+        placeholder="https://example.com/photo.jpg"
+        value="${escapeHTML(currentProfile.avatarUrl || "")}"
+      >
+
+      <button
+        id="saveProfileButton"
+        class="form-button"
+        style="margin-top:12px;width:100%;"
+      >
+        Save Profile
+      </button>
+
+      <p id="profileStatus" class="status-message"></p>
+
+    </div>
+  `;
+
+  $("saveProfileButton").addEventListener(
+    "click",
+    saveProfile
+  );
+}
+
+/* ==========================================
+   SAVE PROFILE CHANGES
+========================================== */
+
+async function saveProfile() {
+  if (!currentProfile || isGuest) return;
+
+  const username = $("editUsername").value.trim();
+  const bio = $("editBio").value.trim();
+  const avatarUrl = $("editAvatar").value.trim();
+
+  if (username.length < 3) {
+    $("profileStatus").textContent =
+      "Username must contain at least 3 characters.";
+    return;
+  }
+
+  try {
+    $("saveProfileButton").disabled = true;
+
+    $("profileStatus").textContent =
+      "Saving profile...";
+
+    currentProfile = await databases.updateDocument(
+      APPWRITE_DATABASE_ID,
+      COLLECTIONS.profiles,
+      currentProfile.$id,
+      {
+        username,
+        bio,
+        avatarUrl
+      }
+    );
+
+    $("profileStatus").textContent =
+      "Profile updated successfully.";
+
+    await showProfilePage();
+
+  } catch (error) {
+    console.error("Profile update error:", error);
+
+    $("profileStatus").textContent =
+      "Could not save profile. Check your Appwrite permissions and collection attributes.";
+
+    $("saveProfileButton").disabled = false;
+  }
+}
+
+/* ==========================================
+   PROFILE PAGE VIDEOS
+========================================== */
+
+async function loadProfileVideos(userId) {
+  const container = $("profileVideos");
+
+  if (!container) return;
+
+  try {
+    const result = await databases.listDocuments(
+      APPWRITE_DATABASE_ID,
+      COLLECTIONS.videos,
+      [
+        Query.equal("userId", userId),
+        Query.orderDesc("$createdAt"),
+        Query.limit(50)
+      ]
+    );
+
+    if (!result.documents.length) {
+      container.innerHTML = `
+        <div class="empty-message">
+          No videos uploaded yet.
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = `
+      <h3 class="gold-text" style="margin:18px 0;">
+        Videos
+      </h3>
+
+      <div style="
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:8px;
+      ">
+        ${result.documents.map(video => `
+          <div style="
+            background:#171717;
+            border-radius:9px;
+            overflow:hidden;
+          ">
+            <video
+              src="${escapeHTML(video.videoUrl || "")}"
+              controls
+              playsinline
+              preload="metadata"
+              style="width:100%;height:180px;object-fit:cover;background:#000;"
+            ></video>
+
+            <p style="
+              padding:8px;
+              font-size:12px;
+              color:#ddd;
+            ">
+              ${escapeHTML(video.caption || "")}
+            </p>
+          </div>
+        `).join("")}
+      </div>
+    `;
+
+  } catch (error) {
+    console.error("Profile videos error:", error);
+
+    container.innerHTML = `
+      <p class="status-message">
+        Could not load profile videos.
+      </p>
+    `;
+  }
+}
+
+/* ==========================================
+   END OF PART 4
+   PART 5 CONTINUES HERE
+========================================== */
+      
+   
 
 completePasswordReset();
 
