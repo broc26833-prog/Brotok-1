@@ -1,1 +1,613 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#080808">
+<title>BROTOK — Create Your World</title>
+
+<style>
+:root {
+  --bg: #080808;
+  --panel: #141414;
+  --panel2: #1d1d1d;
+  --gold: #d8ad55;
+  --gold-light: #f2d18b;
+  --white: #ffffff;
+  --muted: #999999;
+  --border: rgba(216,173,85,.22);
+  --danger: #ff4d4d;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--white);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+button, input, textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* TOP HEADER */
+
+.topbar {
+  height: 62px;
+  width: 100%;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 15px;
+  background: rgba(8,8,8,.96);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  color: var(--gold);
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+}
+
+.header-icon {
+  color: white;
+  background: none;
+  border: none;
+  font-size: 23px;
+  padding: 5px;
+}
+
+/* AUTHENTICATION */
+
+.auth-screen {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 25px 18px;
+  background:
+    radial-gradient(circle at top, rgba(216,173,85,.12), transparent 42%),
+    var(--bg);
+}
+
+.auth-box {
+  width: 100%;
+  max-width: 410px;
+  padding: 28px 22px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  text-align: center;
+}
+
+.auth-logo {
+  color: var(--gold);
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+}
+
+.auth-tagline {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 27px;
+}
+
+.auth-box h2 {
+  font-size: 23px;
+  margin-bottom: 20px;
+}
+
+.auth-input {
+  display: block;
+  width: 100%;
+  height: 49px;
+  padding: 0 14px;
+  margin-bottom: 13px;
+  color: white;
+  background: #090909;
+  border: 1px solid #333;
+  border-radius: 9px;
+  outline: none;
+}
+
+.auth-input:focus {
+  border-color: var(--gold);
+}
+
+.gold-button {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  color: #111;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  border: none;
+  border-radius: 9px;
+  font-weight: 800;
+  margin-top: 8px;
+}
+
+.google-button {
+  width: 100%;
+  min-height: 47px;
+  margin-top: 12px;
+  color: white;
+  background: #222;
+  border: 1px solid #444;
+  border-radius: 9px;
+  font-weight: 700;
+}
+
+.auth-switch {
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.auth-switch button,
+.forgot-button {
+  color: var(--gold);
+  background: none;
+  border: none;
+  font-weight: 700;
+}
+
+.forgot-button {
+  display: block;
+  margin: 14px auto;
+  font-size: 13px;
+}
+
+.auth-message {
+  margin-top: 13px;
+  font-size: 13px;
+  color: var(--gold-light);
+  line-height: 1.5;
+}
+
+.guest-button {
+  margin-top: 12px;
+  color: #bbb;
+  background: transparent;
+  border: none;
+  font-size: 13px;
+}
+
+/* MAIN APP */
+
+#mainApp {
+  min-height: 100dvh;
+  padding-top: 62px;
+  padding-bottom: 75px;
+}
+
+.feed-tabs {
+  position: fixed;
+  top: 62px;
+  left: 0;
+  right: 0;
+  z-index: 80;
+  height: 45px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  background: rgba(8,8,8,.95);
+  border-bottom: 1px solid #222;
+}
+
+.feed-tab {
+  height: 100%;
+  color: #999;
+  background: none;
+  border: none;
+  font-size: 14px;
+  font-weight: 700;
+  position: relative;
+}
+
+.feed-tab.active {
+  color: var(--gold);
+}
+
+.feed-tab.active::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--gold);
+}
+
+.page-content {
+  min-height: calc(100dvh - 182px);
+  padding: 18px 14px;
+  margin-top: 45px;
+}
+
+/* VIDEO FEED */
+
+.video-feed {
+  height: calc(100dvh - 182px);
+  margin-top: 45px;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+}
+
+.video-card {
+  position: relative;
+  width: 100%;
+  height: calc(100dvh - 182px);
+  min-height: 420px;
+  background: #000;
+  overflow: hidden;
+  scroll-snap-align: start;
+}
+
+.video-player {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+.video-bottom {
+  position: absolute;
+  left: 15px;
+  right: 85px;
+  bottom: 22px;
+  z-index: 5;
+  text-shadow: 0 1px 5px #000;
+}
+
+.video-username {
+  font-size: 15px;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.video-caption {
+  font-size: 14px;
+  line-height: 1.4;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+
+.video-actions {
+  position: absolute;
+  right: 12px;
+  bottom: 90px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 19px;
+}
+
+.video-action {
+  min-width: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: white;
+  background: none;
+  border: none;
+  font-size: 23px;
+  text-shadow: 0 1px 5px #000;
+}
+
+.video-action small {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.video-action.liked {
+  color: #ff4d6d;
+}
+
+.video-action.saved {
+  color: var(--gold);
+}
+
+/* BOTTOM NAVIGATION */
+
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
+  height: 68px;
+  padding-bottom: env(safe-area-inset-bottom);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  background: #101010;
+  border-top: 1px solid var(--border);
+}
+
+.nav-button {
+  min-width: 45px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: #999;
+  background: none;
+  border: none;
+  font-size: 20px;
+}
+
+.nav-button span {
+  font-size: 10px;
+}
+
+.nav-button.active {
+  color: var(--gold);
+}
+
+.create-nav {
+  width: 43px;
+  height: 38px;
+  color: #111;
+  background: var(--gold);
+  border-radius: 10px;
+  font-size: 26px;
+  font-weight: 900;
+}
+
+/* GENERAL PAGES */
+
+.page-title {
+  color: var(--gold);
+  font-size: 23px;
+  margin-bottom: 18px;
+}
+
+.panel {
+  padding: 17px;
+  margin-bottom: 15px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.panel p {
+  color: #bbb;
+  line-height: 1.5;
+  font-size: 14px;
+}
+
+.gold-text {
+  color: var(--gold);
+}
+
+.form-input {
+  width: 100%;
+  min-height: 45px;
+  padding: 11px;
+  margin: 8px 0;
+  color: white;
+  background: #090909;
+  border: 1px solid #333;
+  border-radius: 8px;
+  outline: none;
+}
+
+.form-input:focus {
+  border-color: var(--gold);
+}
+
+.form-button {
+  min-height: 43px;
+  padding: 10px 17px;
+  color: #111;
+  background: var(--gold);
+  border: none;
+  border-radius: 8px;
+  font-weight: 800;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.status-message {
+  margin-top: 12px;
+  color: var(--gold-light);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.empty-message {
+  padding: 35px 12px;
+  color: #888;
+  text-align: center;
+  line-height: 1.6;
+}
+
+@media (min-width: 700px) {
+  .video-card {
+    max-width: 520px;
+    margin: auto;
+  }
+
+  .video-feed {
+    background: #050505;
+  }
+
+  .page-content {
+    max-width: 650px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- TOP HEADER -->
+
+<header class="topbar">
+  <div class="brand">♛ BROTOK</div>
+
+  <div class="header-actions">
+    <button class="header-icon" data-action="search" aria-label="Search">⌕</button>
+    <button class="header-icon" data-action="notifications" aria-label="Notifications">♧</button>
+    <button class="header-icon" data-action="messages" aria-label="Messages">✉</button>
+  </div>
+</header>
+
+<!-- LOGIN AND SIGNUP -->
+
+<section id="authScreen" class="auth-screen">
+  <div class="auth-box">
+
+    <div class="auth-logo">♛ BROTOK</div>
+    <p class="auth-tagline">Create your world. Share your story.</p>
+
+    <h2 id="authTitle">Welcome to BROTOK</h2>
+
+    <form id="authForm">
+
+      <input
+        id="usernameInput"
+        class="auth-input hidden"
+        type="text"
+        placeholder="Username"
+        autocomplete="username"
+      >
+
+      <input
+        id="emailInput"
+        class="auth-input"
+        type="email"
+        placeholder="Email"
+        autocomplete="email"
+        required
+      >
+
+      <input
+        id="passwordInput"
+        class="auth-input"
+        type="password"
+        placeholder="Password"
+        autocomplete="current-password"
+        required
+      >
+
+      <button id="authSubmit" class="gold-button" type="submit">
+        Log in
+      </button>
+
+    </form>
+
+    <button id="forgotPassword" class="forgot-button" type="button">
+      Forgot password?
+    </button>
+
+    <button id="googleLogin" class="google-button" type="button">
+      Continue with Google
+    </button>
+
+    <div class="auth-switch">
+      New to BROTOK?
+      <button id="authModeSwitch" type="button">Create account</button>
+    </div>
+
+    <button id="guestLogin" class="guest-button" type="button">
+      Watch as Guest
+    </button>
+
+    <p id="authMessage" class="auth-message"></p>
+
+  </div>
+</section>
+
+<!-- MAIN APP -->
+
+<main id="mainApp" class="hidden">
+
+  <nav class="feed-tabs">
+    <button class="feed-tab active" data-tab="foryou">For You</button>
+    <button class="feed-tab" data-tab="following">Following</button>
+    <button class="feed-tab" data-tab="trending">Trending</button>
+  </nav>
+
+  <section id="feedPage" class="video-feed"></section>
+
+  <section id="pageContent" class="page-content hidden"></section>
+
+</main>
+
+<!-- BOTTOM NAVIGATION -->
+
+<nav id="bottomNav" class="bottom-nav hidden">
+
+  <button class="nav-button active" data-page="home">
+    <div>⌂</div>
+    <span>Home</span>
+  </button>
+
+  <button class="nav-button" data-page="explore">
+    <div>⌕</div>
+    <span>Explore</span>
+  </button>
+
+  <button class="nav-button" data-page="create">
+    <div class="create-nav">+</div>
+    <span>Create</span>
+  </button>
+
+  <button class="nav-button" data-page="saved">
+    <div>▣</div>
+    <span>Saved</span>
+  </button>
+
+  <button class="nav-button" data-page="profile">
+    <div>♙</div>
+    <span>Profile</span>
+  </button>
+
+</nav>
+
+<!-- PART 2 CONTINUES HERE -->
+</body>
+</html>
+
