@@ -2094,6 +2094,175 @@ document.addEventListener("click", async event => {
 /* ==========================================
    END OF PART 6
 ========================================== */
+  /* ==========================================
+   BROTOK — PART 7
+   FOLLOWING SYSTEM
+========================================== */
+
+let followingIds = new Set();
+
+/* LOAD FOLLOWED CREATORS */
+
+async function loadFollowingIds() {
+  followingIds = new Set();
+
+  if (!currentUser || isGuest || !databases) return;
+
+  try {
+    const result = await databases.listDocuments(
+      APPWRITE_DATABASE_ID,
+      COLLECTIONS.follows,
+      [
+        Query.equal("userId", currentUser.$id),
+        Query.limit(500)
+      ]
+    );
+
+    result.documents.forEach(item => {
+      if (item.followingId) {
+        followingIds.add(item.followingId);
+      }
+    });
+
+  } catch (error) {
+    console.error("Following load error:", error);
+  }
+}
+
+/* FOLLOW OR UNFOLLOW */
+
+async function toggleFollow(userId, button) {
+  if (!currentUser || isGuest) {
+    alert("Please log in to follow creators.");
+    return;
+  }
+
+  if (!userId || userId === currentUser.$id) return;
+
+  button.disabled = true;
+
+  try {
+    const result = await databases.listDocuments(
+      APPWRITE_DATABASE_ID,
+      COLLECTIONS.follows,
+      [
+        Query.equal("userId", currentUser.$id),
+        Query.equal("followingId", userId),
+        Query.limit(1)
+      ]
+    );
+
+    if (result.documents.length > 0) {
+      await databases.deleteDocument(
+        APPWRITE_DATABASE_ID,
+        COLLECTIONS.follows,
+        result.documents[0].$id
+      );
+
+      followingIds.delete(userId);
+      button.textContent = "Follow";
+
+    } else {
+      await databases.createDocument(
+        APPWRITE_DATABASE_ID,
+        COLLECTIONS.follows,
+        ID.unique(),
+        {
+          userId: currentUser.$id,
+          followingId: userId
+        }
+      );
+
+      followingIds.add(userId);
+      button.textContent = "Following";
+    }
+
+  } catch (error) {
+    console.error("Follow error:", error);
+    alert("Unable to update following. Please try again.");
+
+  } finally {
+    button.disabled = false;
+  }
+}
+
+/* ADD FOLLOW BUTTONS TO VIDEO FEED */
+
+const brotokRenderFeedBeforeFollow = renderFeed;
+
+renderFeed = function(videos) {
+  brotokRenderFeedBeforeFollow(videos);
+
+  document.querySelectorAll("#feedPage .video-card")
+    .forEach((card, index) => {
+      const video = videos[index];
+
+      if (!video || !video.userId) return;
+      if (currentUser && video.userId === currentUser.$id) return;
+
+      const actions = card.querySelector(".video-actions");
+
+      if (!actions) return;
+
+      const existing = actions.querySelector(
+        `[data-follow-user="${video.userId}"]`
+      );
+
+      if (existing) return;
+
+      const button = document.createElement("button");
+
+      button.className = "video-action";
+      button.type = "button";
+      button.dataset.followUser = video.userId;
+      button.textContent = followingIds.has(video.userId)
+        ? "Following"
+        : "+ Follow";
+
+      actions.appendChild(button);
+    });
+};
+
+/* FOLLOW BUTTON EVENTS */
+
+document.addEventListener("click", event => {
+  const button = event.target.closest("[data-follow-user]");
+
+  if (!button) return;
+
+  toggleFollow(button.dataset.followUser, button);
+});
+
+/* LOAD FOLLOWING BEFORE FEED */
+
+const brotokOriginalLoadFeed = loadFeed;
+
+loadFeed = async function() {
+  await loadFollowingIds();
+  await brotokOriginalLoadFeed();
+};
+
+/* FEED TAB FILTERING */
+
+document.querySelectorAll("[data-tab]").forEach(button => {
+  button.addEventListener("click", () => {
+    currentFeedTab = button.dataset.tab;
+
+    let selectedVideos = videosCache;
+
+    if (currentFeedTab === "following") {
+      selectedVideos = videosCache.filter(video =>
+        followingIds.has(video.userId)
+      );
+    }
+
+    renderFeed(selectedVideos);
+  });
+});
+
+/* ==========================================
+   END OF PART 7
+========================================== */
       
    
 
