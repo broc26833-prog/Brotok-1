@@ -607,7 +607,221 @@ button {
 
 </nav>
 
-<!-- PART 2 CONTINUES HERE -->
+<script type="module">
+
+/* ==================================
+   BROTOK — PART 2
+   APPWRITE CONNECTION
+================================== */
+
+const APPWRITE_ENDPOINT = "https://fra.cloud.appwrite.io/v1";
+const APPWRITE_PROJECT_ID = "6b34c407000335bedba0";
+const APPWRITE_DATABASE_ID = "6b34f25f002abe77b066";
+
+const COLLECTIONS = {
+  profiles: "profiles",
+  videos: "videos",
+  likes: "likes",
+  comments: "comments",
+  follows: "follows",
+  reports: "reports"
+};
+
+const CLOUDINARY_CLOUD_NAME = "wjfxxxkj";
+const CLOUDINARY_UPLOAD_PRESET = "brocode_upload";
+
+let ClientClass;
+let AccountClass;
+let DatabasesClass;
+let ID;
+let Query;
+
+let appwriteClient;
+let account;
+let databases;
+
+let currentUser = null;
+let authMode = "login";
+let isGuest = false;
+let videosCache = [];
+let currentPage = "home";
+let currentFeedTab = "foryou";
+
+const $ = id => document.getElementById(id);
+
+function showMessage(elementId, message) {
+  const element = $(elementId);
+  if (element) element.textContent = message;
+}
+
+function setAuthMessage(message) {
+  showMessage("authMessage", message);
+}
+
+function setPageMessage(message) {
+  showMessage("pageStatus", message);
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[character]);
+}
+
+function showAuthScreen() {
+  $("authScreen").classList.remove("hidden");
+  $("mainApp").classList.add("hidden");
+  $("bottomNav").classList.add("hidden");
+}
+
+function showMainApp() {
+  $("authScreen").classList.add("hidden");
+  $("mainApp").classList.remove("hidden");
+  $("bottomNav").classList.remove("hidden");
+}
+
+function setAuthMode(mode) {
+  authMode = mode === "signup" ? "signup" : "login";
+
+  const signup = authMode === "signup";
+
+  $("authTitle").textContent = signup
+    ? "Create your BROTOK account"
+    : "Welcome to BROTOK";
+
+  $("authSubmit").textContent = signup
+    ? "Create account"
+    : "Log in";
+
+  $("usernameInput").classList.toggle("hidden", !signup);
+  $("usernameInput").required = signup;
+
+  $("passwordInput").autocomplete = signup
+    ? "new-password"
+    : "current-password";
+
+  $("authModeSwitch").textContent = signup
+    ? "Log in"
+    : "Create account";
+
+  $("authForm").reset();
+  setAuthMessage("");
+}
+
+$("authModeSwitch").addEventListener("click", () => {
+  setAuthMode(authMode === "login" ? "signup" : "login");
+});
+
+$("guestLogin").addEventListener("click", () => {
+  isGuest = true;
+  currentUser = null;
+
+  showMainApp();
+
+  if (typeof loadFeed === "function") {
+    loadFeed();
+  }
+});
+
+/* ==================================
+   LOAD APPWRITE SDK
+================================== */
+
+async function loadAppwriteSdk() {
+  try {
+    const sdk = await import(
+      "https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm"
+    );
+
+    ClientClass = sdk.Client;
+    AccountClass = sdk.Account;
+    DatabasesClass = sdk.Databases;
+    ID = sdk.ID;
+    Query = sdk.Query;
+
+    if (
+      !ClientClass ||
+      !AccountClass ||
+      !DatabasesClass ||
+      !ID ||
+      !Query
+    ) {
+      throw new Error("Some Appwrite SDK components are missing.");
+    }
+
+    appwriteClient = new ClientClass();
+
+    appwriteClient
+      .setEndpoint(APPWRITE_ENDPOINT)
+      .setProject(APPWRITE_PROJECT_ID);
+
+    account = new AccountClass(appwriteClient);
+    databases = new DatabasesClass(appwriteClient);
+
+    return true;
+
+  } catch (error) {
+    console.error("Appwrite SDK error:", error);
+
+    setAuthMessage(
+      "BROTOK could not connect to its login service. Please check your internet connection and reload."
+    );
+
+    return false;
+  }
+}
+
+/* ==================================
+   CHECK EXISTING LOGIN SESSION
+================================== */
+
+async function checkLoginSession() {
+  try {
+    const user = await account.get();
+
+    currentUser = user;
+    isGuest = false;
+
+    showMainApp();
+
+    if (typeof loadFeed === "function") {
+      await loadFeed();
+    }
+
+    return true;
+
+  } catch (error) {
+    currentUser = null;
+    showAuthScreen();
+    return false;
+  }
+}
+
+/* ==================================
+   INITIAL STARTUP
+================================== */
+
+async function startBrotok() {
+  setAuthMode("login");
+
+  const connected = await loadAppwriteSdk();
+
+  if (!connected) {
+    return;
+  }
+
+  await checkLoginSession();
+}
+
+startBrotok();
+
+/* ==================================
+   PART 3 CONTINUES HERE
+================================== */
 </body>
 </html>
 
