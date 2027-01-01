@@ -2660,7 +2660,213 @@ toggleSavedVideo = function(videoId, button) {
 /* ==========================================
    END OF PART 10
 ========================================== */      
-   
+/* ==========================================
+   BROTOK — PART 11
+   VIDEO UPLOAD SYSTEM
+========================================== */
+
+let brotokUploadBusy = false;
+
+function showCreatePage() {
+  currentPage = "create";
+  stopFeedVideos();
+
+  const feed = $("feedPage");
+  if (!feed) return;
+
+  feed.innerHTML = `
+    <div class="page-panel">
+      <h2>Create a video</h2>
+      <p>Share your story with BROTOK.</p>
+
+      <label for="brotokVideoFile">Choose your video</label>
+      <input
+        id="brotokVideoFile"
+        type="file"
+        accept="video/mp4,video/webm,video/quicktime"
+      >
+
+      <label for="brotokVideoCaption">Caption</label>
+      <textarea
+        id="brotokVideoCaption"
+        maxlength="500"
+        placeholder="Write a caption..."
+      ></textarea>
+
+      <p id="brotokUploadStatus"></p>
+
+      <progress
+        id="brotokUploadProgress"
+        value="0"
+        max="100"
+        style="width:100%;display:none"
+      ></progress>
+
+      <button
+        id="brotokUploadButton"
+        type="button"
+      >Upload video</button>
+    </div>
+  `;
+}
+
+/* GET VIDEO DURATION */
+
+function getBrotokVideoDuration(file) {
+  return new Promise((resolve, reject) => {
+    const video = document.createElement("video");
+    const url = URL.createObjectURL(file);
+
+    video.preload = "metadata";
+
+    video.onloadedmetadata = () => {
+      const duration = video.duration;
+      URL.revokeObjectURL(url);
+      resolve(duration);
+    };
+
+    video.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Unable to read this video."));
+    };
+
+    video.src = url;
+  });
+}
+
+/* UPLOAD VIDEO */
+
+async function uploadBrotokVideo() {
+  if (brotokUploadBusy) return;
+
+  if (!currentUser || isGuest) {
+    alert("Please log in before uploading.");
+    return;
+  }
+
+  const fileInput = $("brotokVideoFile");
+  const captionInput = $("brotokVideoCaption");
+  const status = $("brotokUploadStatus");
+  const progress = $("brotokUploadProgress");
+  const uploadButton = $("brotokUploadButton");
+
+  const file = fileInput?.files?.[0];
+  const caption = captionInput?.value.trim() || "";
+
+  if (!file) {
+    status.textContent = "Please choose a video first.";
+    return;
+  }
+
+  if (file.size > 100 * 1024 * 1024) {
+    status.textContent = "Video must be 100 MB or smaller.";
+    return;
+  }
+
+  if (!/^video\/(mp4|webm|quicktime)$/.test(file.type)) {
+    status.textContent = "Please choose an MP4, WebM or MOV video.";
+    return;
+  }
+
+  brotokUploadBusy = true;
+  uploadButton.disabled = true;
+  progress.style.display = "block";
+  progress.value = 5;
+  status.textContent = "Checking video...";
+
+  try {
+    const duration = await getBrotokVideoDuration(file);
+
+    if (duration > 30) {
+      throw new Error(
+        "This upload currently accepts videos up to 30 seconds. Please choose a shorter video."
+      );
+    }
+
+    if (duration <= 0) {
+      throw new Error("This video has an invalid duration.");
+    }
+
+    status.textContent = "Uploading video...";
+    progress.value = 15;
+
+    const formData = new FormData();
+
+    formData.append("file", file);
+    formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+
+    const response = await fetch(
+      `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/video/upload`,
+      {
+        method: "POST",
+        body: formData
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Cloudinary upload failed.");
+    }
+
+    const uploaded = await response.json();
+
+    if (!uploaded.secure_url) {
+      throw new Error("No video URL was returned.");
+    }
+
+    progress.value = 85;
+    status.textContent = "Saving video to BROTOK...";
+
+    await databases.createDocument(
+      APPWRITE_DATABASE_ID,
+      COLLECTIONS.videos,
+      ID.unique(),
+      {
+        userId: currentUser.$id,
+        videoUrl: uploaded.secure_url,
+        caption: caption
+      }
+    );
+
+    progress.value = 100;
+    status.textContent = "Your video was uploaded successfully!";
+
+    fileInput.value = "";
+    captionInput.value = "";
+
+    await loadFeed();
+
+    currentPage = "home";
+
+  } catch (error) {
+    console.error("BROTOK upload error:", error);
+    status.textContent = error.message ||
+      "Upload failed. Please try again.";
+
+  } finally {
+    brotokUploadBusy = false;
+    uploadButton.disabled = false;
+  }
+}
+
+/* OPEN CREATE PAGE */
+
+document.addEventListener("click", event => {
+  const createButton = event.target.closest(
+    '[data-page="create"]'
+  );
+
+  if (createButton) {
+    showCreatePage();
+  }
+
+  if (event.target.closest("#brotokUploadButton")) {
+    uploadBrotokVideo();
+  }
+});
+
+/* ==========================================
+   END OF PART 11
+========================================== */   
 
 completePasswordReset();
 startBrotok().then(() => {
