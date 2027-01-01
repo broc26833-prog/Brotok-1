@@ -2600,7 +2600,66 @@ document.addEventListener("click", event => {
 /* ==========================================
    END OF PART 9
 ========================================== */
-      
+/* ==========================================
+   BROTOK — PART 10
+   SAVED VIDEOS PAGE
+========================================== */
+
+function showSavedVideos() {
+  currentPage = "saved";
+  stopFeedVideos();
+
+  const savedIds = getSavedVideos();
+
+  const savedVideos = videosCache.filter(video =>
+    savedIds.includes(video.$id)
+  );
+
+  const feed = $("feedPage");
+
+  if (!feed) return;
+
+  if (savedVideos.length === 0) {
+    feed.innerHTML = `
+      <div class="page-panel">
+        <h2>Saved Videos</h2>
+        <p>You haven't saved any videos yet.</p>
+        <p>Tap the ☆ button on a video to save it.</p>
+      </div>
+    `;
+    return;
+  }
+
+  renderFeed(savedVideos);
+}
+
+/* OPEN SAVED PAGE */
+
+document.addEventListener("click", event => {
+  const button = event.target.closest(
+    '[data-page="saved"]'
+  );
+
+  if (button) {
+    showSavedVideos();
+  }
+});
+
+/* REFRESH SAVED PAGE AFTER SAVING OR UNSAVING */
+
+const brotokOriginalToggleSavedVideo = toggleSavedVideo;
+
+toggleSavedVideo = function(videoId, button) {
+  brotokOriginalToggleSavedVideo(videoId, button);
+
+  if (currentPage === "saved") {
+    showSavedVideos();
+  }
+};
+
+/* ==========================================
+   END OF PART 10
+========================================== */      
    
 
 completePasswordReset();
