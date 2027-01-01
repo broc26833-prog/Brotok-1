@@ -1867,7 +1867,9 @@ document.querySelectorAll("[data-page]").forEach(button => {
    
 
 completePasswordReset();
-startBrotok();
+startBrotok().then(() => {
+  loadFeed();
+});
 
 </script>
 </body>
