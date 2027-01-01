@@ -2263,6 +2263,150 @@ document.querySelectorAll("[data-tab]").forEach(button => {
 /* ==========================================
    END OF PART 7
 ========================================== */
+  /* ==========================================
+   BROTOK — PART 8
+   EXPLORE AND VIDEO SEARCH
+========================================== */
+
+function showExplorePage() {
+  currentPage = "explore";
+
+  stopFeedVideos();
+
+  const feed = $("feedPage");
+
+  if (!feed) return;
+
+  feed.innerHTML = `
+    <div class="page-panel">
+      <h2>Explore BROTOK</h2>
+      <p>Discover videos and creators.</p>
+
+      <input
+        id="brotokSearchInput"
+        type="search"
+        placeholder="Search videos or creators..."
+        autocomplete="off"
+      >
+
+      <button
+        id="brotokSearchButton"
+        type="button"
+      >Search</button>
+
+      <div id="brotokSearchResults"></div>
+    </div>
+  `;
+}
+
+function searchBrotokVideos() {
+  const input = $("brotokSearchInput");
+  const results = $("brotokSearchResults");
+
+  if (!input || !results) return;
+
+  const searchTerm = input.value.trim().toLowerCase();
+
+  if (!searchTerm) {
+    results.innerHTML = "<p>Enter something to search.</p>";
+    return;
+  }
+
+  const matches = videosCache.filter(video => {
+    const caption = (video.caption || "").toLowerCase();
+    const username = (video.username || "").toLowerCase();
+
+    return caption.includes(searchTerm) ||
+      username.includes(searchTerm);
+  });
+
+  if (matches.length === 0) {
+    results.innerHTML = `
+      <p>No matching videos found.</p>
+    `;
+    return;
+  }
+
+  results.innerHTML = `
+    <p>${matches.length} result(s) found.</p>
+  `;
+
+  const resultList = document.createElement("div");
+
+  matches.forEach(video => {
+    const item = document.createElement("button");
+
+    item.type = "button";
+    item.className = "page-panel";
+    item.style.width = "100%";
+    item.style.textAlign = "left";
+    item.style.marginTop = "10px";
+
+    const creator = document.createElement("strong");
+    creator.textContent =
+      "@" + (video.username || "BROTOK Creator");
+
+    const caption = document.createElement("p");
+    caption.textContent = video.caption || "Video";
+
+    item.append(creator, caption);
+
+    item.addEventListener("click", () => {
+      renderFeed([video]);
+      currentPage = "home";
+
+      document.querySelectorAll("[data-page]").forEach(nav => {
+        nav.classList.toggle(
+          "active",
+          nav.dataset.page === "home"
+        );
+      });
+    });
+
+    resultList.appendChild(item);
+  });
+
+  results.appendChild(resultList);
+}
+
+/* SEARCH BUTTON */
+
+document.addEventListener("click", event => {
+  if (event.target.closest("#brotokSearchButton")) {
+    searchBrotokVideos();
+  }
+
+  const searchAction = event.target.closest(
+    '[data-action="search"]'
+  );
+
+  if (searchAction) {
+    showExplorePage();
+  }
+
+  const exploreNav = event.target.closest(
+    '[data-page="explore"]'
+  );
+
+  if (exploreNav) {
+    showExplorePage();
+  }
+});
+
+/* SEARCH WHEN ENTER IS PRESSED */
+
+document.addEventListener("keydown", event => {
+  if (
+    event.target.id === "brotokSearchInput" &&
+    event.key === "Enter"
+  ) {
+    searchBrotokVideos();
+  }
+});
+
+/* ==========================================
+   END OF PART 8
+========================================== */
       
    
 
