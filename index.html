@@ -820,7 +820,452 @@ async function startBrotok() {
 startBrotok();
 
 /* ==================================
-   PART 3 CONTINUES HERE
+  
+/* ==========================================
+   BROTOK — PART 3
+   COMPLETE AUTHENTICATION SYSTEM
+========================================== */
+
+let brotokAuthBusy = false;
+
+const BROTOK_SITE_URL = "https://brotok.co.za/";
+
+const BROTOK_GOOGLE_SUCCESS =
+  BROTOK_SITE_URL;
+
+const BROTOK_GOOGLE_FAILURE =
+  BROTOK_SITE_URL + "?oauth=failed";
+
+/* ==========================================
+   AUTHENTICATION ERROR HANDLING
+========================================== */
+
+function authErrorMessage(error) {
+  const message = error?.message || String(error);
+
+  if (/invalid.*uri|invalid success|platform/i.test(message)) {
+    return "Google login is blocked. Register brotok.co.za as a Web platform in Appwrite.";
+  }
+
+  if (/network|failed to fetch/i.test(message)) {
+    return "Network connection failed. Check your internet and try again.";
+  }
+
+  return message;
+}
+
+/* ==========================================
+   EMAIL REGISTRATION
+========================================== */
+
+async function registerAccount() {
+  if (brotokAuthBusy) return;
+
+  const username = $("usernameInput").value.trim();
+  const email = $("emailInput").value.trim().toLowerCase();
+  const password = $("passwordInput").value;
+
+  try {
+    if (!account) {
+      throw new Error("Appwrite is not connected.");
+    }
+
+    if (username.length < 3) {
+      throw new Error("Username must contain at least 3 characters.");
+    }
+
+    if (password.length < 8) {
+      throw new Error("Password must contain at least 8 characters.");
+    }
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new Error("Enter a valid email address.");
+    }
+
+    brotokAuthBusy = true;
+    $("authSubmit").disabled = true;
+
+    setAuthMessage("Creating your BROTOK account...");
+
+    await account.create(
+      ID.unique(),
+      email,
+      password,
+      username
+    );
+
+    setAuthMessage("Account created. Signing you in...");
+
+    await account.createEmailPasswordSession(
+      email,
+      password
+    );
+
+    currentUser = await account.get();
+    isGuest = false;
+
+    showMainApp();
+
+    if (typeof ensureProfile === "function") {
+      await ensureProfile();
+    }
+
+    if (typeof loadFeed === "function") {
+      await loadFeed();
+    }
+
+  } catch (error) {
+    console.error("BROTOK registration error:", error);
+
+    setAuthMessage(authErrorMessage(error));
+
+  } finally {
+    brotokAuthBusy = false;
+    $("authSubmit").disabled = false;
+  }
+}
+
+/* ==========================================
+   EMAIL LOGIN
+========================================== */
+
+async function loginAccount() {
+  if (brotokAuthBusy) return;
+
+  const email = $("emailInput").value.trim().toLowerCase();
+  const password = $("passwordInput").value;
+
+  try {
+    if (!account) {
+      throw new Error("Appwrite is not connected.");
+    }
+
+    if (!email || !password) {
+      throw new Error("Enter your email and password.");
+    }
+
+    brotokAuthBusy = true;
+    $("authSubmit").disabled = true;
+
+    setAuthMessage("Logging into BROTOK...");
+
+    await account.createEmailPasswordSession(
+      email,
+      password
+    );
+
+    currentUser = await account.get();
+    isGuest = false;
+
+    showMainApp();
+
+    if (typeof ensureProfile === "function") {
+      await ensureProfile();
+    }
+
+    if (typeof loadFeed === "function") {
+      await loadFeed();
+    }
+
+  } catch (error) {
+    console.error("BROTOK login error:", error);
+
+    setAuthMessage(authErrorMessage(error));
+
+  } finally {
+    brotokAuthBusy = false;
+    $("authSubmit").disabled = false;
+  }
+}
+
+/* ==========================================
+   FORM SUBMISSION
+========================================== */
+
+$("authForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  if (authMode === "signup") {
+    await registerAccount();
+  } else {
+    await loginAccount();
+  }
+});
+
+/* ==========================================
+   GOOGLE AUTHENTICATION
+   APPWRITE SDK 17.0.0
+========================================== */
+
+async function loginWithGoogle() {
+  if (brotokAuthBusy) return;
+
+  try {
+    if (!account) {
+      throw new Error("Appwrite is not connected.");
+    }
+
+    brotokAuthBusy = true;
+    $("googleLogin").disabled = true;
+
+    setAuthMessage("Connecting to Google...");
+
+    sessionStorage.setItem(
+      "brotok_google_pending",
+      "1"
+    );
+
+    // Appwrite 17 uses positional arguments.
+    // This initiates the browser redirect.
+
+    account.createOAuth2Token(
+      "google",
+      BROTOK_GOOGLE_SUCCESS,
+      BROTOK_GOOGLE_FAILURE
+    );
+
+  } catch (error) {
+    console.error("BROTOK Google error:", error);
+
+    sessionStorage.removeItem("brotok_google_pending");
+
+    setAuthMessage(authErrorMessage(error));
+
+    brotokAuthBusy = false;
+    $("googleLogin").disabled = false;
+  }
+}
+
+$("googleLogin").addEventListener(
+  "click",
+  loginWithGoogle
+);
+
+/* ==========================================
+   GOOGLE RETURN SESSION
+========================================== */
+
+// Replace PART 2's session check so it handles
+// Google's returned userId and secret first.
+
+checkLoginSession = async function() {
+
+  const params = new URLSearchParams(
+    window.location.search
+  );
+
+  const oauthFailed = params.get("oauth") === "failed";
+
+  const userId = params.get("userId");
+  const secret = params.get("secret");
+
+  if (oauthFailed) {
+    window.history.replaceState(
+      {},
+      document.title,
+      window.location.pathname
+    );
+
+    sessionStorage.removeItem("brotok_google_pending");
+
+    currentUser = null;
+    showAuthScreen();
+
+    setAuthMessage(
+      "Google login failed. Check your Appwrite Google provider and Web platform."
+    );
+
+    return;
+  }
+
+  // Handle Google's returned session token.
+
+  if (userId && secret) {
+    try {
+      setAuthMessage("Confirming your Google account...");
+
+      await account.createSession(
+        userId,
+        secret
+      );
+
+      currentUser = await account.get();
+
+      if (!currentUser || !currentUser.$id) {
+        throw new Error("Appwrite could not verify your account.");
+      }
+
+      // Remove sensitive token parameters.
+      window.history.replaceState(
+        {},
+        document.title,
+        window.location.pathname
+      );
+
+      sessionStorage.removeItem("brotok_google_pending");
+
+      isGuest = false;
+
+      showMainApp();
+
+      if (typeof ensureProfile === "function") {
+        await ensureProfile();
+      }
+
+      if (typeof loadFeed === "function") {
+        await loadFeed();
+      }
+
+      console.log(
+        "BROTOK Google account confirmed:",
+        currentUser.$id
+      );
+
+      return;
+
+    } catch (error) {
+      console.error(
+        "BROTOK Google session error:",
+        error
+      );
+
+      currentUser = null;
+
+      showAuthScreen();
+
+      setAuthMessage(
+        "Google account returned, but session confirmation failed: " +
+        authErrorMessage(error)
+      );
+
+      return;
+    }
+  }
+
+  // Restore an existing signed-in account.
+
+  try {
+    currentUser = await account.get();
+
+    if (currentUser && currentUser.$id) {
+      isGuest = false;
+
+      showMainApp();
+
+      if (typeof ensureProfile === "function") {
+        await ensureProfile();
+      }
+
+      if (typeof loadFeed === "function") {
+        await loadFeed();
+      }
+
+      return;
+    }
+
+  } catch (error) {
+    currentUser = null;
+    console.info("No existing BROTOK session:", error);
+  }
+
+  showAuthScreen();
+};
+
+/* ==========================================
+   FORGOT PASSWORD
+========================================== */
+
+async function resetPasswordRequest() {
+
+  const email = $("emailInput").value.trim().toLowerCase();
+
+  try {
+    if (!email) {
+      throw new Error("Enter your email address first.");
+    }
+
+    setAuthMessage("Requesting password reset...");
+
+    await account.createRecovery(
+      email,
+      BROTOK_SITE_URL
+    );
+
+    setAuthMessage(
+      "Password reset instructions have been sent to your email."
+    );
+
+  } catch (error) {
+    console.error("BROTOK password recovery:", error);
+
+    setAuthMessage(authErrorMessage(error));
+  }
+}
+
+$("forgotPassword").addEventListener(
+  "click",
+  resetPasswordRequest
+);
+
+/* ==========================================
+   PASSWORD RESET COMPLETION
+========================================== */
+
+async function completePasswordReset() {
+
+  const params = new URLSearchParams(
+    window.location.search
+  );
+
+  const userId = params.get("userId");
+  const secret = params.get("secret");
+
+  if (!userId || !secret) return;
+
+  const newPassword = window.prompt(
+    "Enter your new password (at least 8 characters):"
+  );
+
+  if (!newPassword) return;
+
+  if (newPassword.length < 8) {
+    setAuthMessage("Your new password must contain at least 8 characters.");
+    return;
+  }
+
+  try {
+    await account.updateRecovery(
+      userId,
+      secret,
+      newPassword
+    );
+
+    window.history.replaceState(
+      {},
+      document.title,
+      window.location.pathname
+    );
+
+    showAuthScreen();
+
+    setAuthMessage(
+      "Your password has been changed. You can now log in."
+    );
+
+  } catch (error) {
+    console.error("BROTOK password reset:", error);
+
+    setAuthMessage(authErrorMessage(error));
+  }
+}
+
+/* ==========================================
+   COMPLETE PART 3
+   PART 4 CONTINUES HERE
+========================================== */
+
+completePasswordReset();
+                              
 ================================== */
 </body>
 </html>
